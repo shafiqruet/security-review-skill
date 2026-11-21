@@ -10,8 +10,11 @@ import unittest
 from pathlib import Path
 
 from security_review.cli import main
+from security_review.config import load_config
 
 ROOT = Path(__file__).resolve().parent.parent
+REPO = ROOT / "tests/fixtures/repos/vulnerable-service"
+RECORDED = ROOT / "tests/contract"
 
 
 def run_cli(*argv: str) -> tuple[int, str]:
@@ -62,6 +65,35 @@ class CliTests(unittest.TestCase):
             code, output = run_cli("verify", directory)
             self.assertEqual(code, 6)
             self.assertIn("manifest not found", output)
+
+    def test_a_revoked_rule_pack_digest_exits_8(self) -> None:
+        import json as json_module
+
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            from security_review.pipeline.run import run_scan
+
+            config = load_config(None, REPO, ["python"])
+            config.set("output.dir", str(Path(directory) / "run"))
+            run_scan(config, recorded_dir=RECORDED)
+            digest = json_module.loads(
+                (Path(directory) / "run" / "manifest.json").read_text(encoding="utf-8")
+            )["rule_pack_digest"]
+            revocation_list = Path(directory) / "revoked.txt"
+            revocation_list.write_text(
+                f"# published revocations\n{digest}\n", encoding="utf-8"
+            )
+            code, output = run_cli(
+                "verify", str(Path(directory) / "run"), "--revoked", str(revocation_list)
+            )
+            self.assertEqual(code, 8)
+            self.assertIn("rule pack digest is revoked", output)
+
+    def test_a_missing_revocation_list_is_a_clean_error(self) -> None:
+        code, output = run_cli(
+            "verify", ".", "--revoked", str(ROOT / "does-not-exist.txt")
+        )
+        self.assertEqual(code, 5)
+        self.assertIn("revocation_list_missing", output)
 
     def test_doctor_json_is_machine_readable(self) -> None:
         code, output = run_cli("--json", "doctor", "--repo", str(ROOT))

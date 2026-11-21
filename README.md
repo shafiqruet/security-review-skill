@@ -99,6 +99,7 @@ sr init --in-repo                          # .security-review.yaml
 sr scan --repo .                           # full pipeline
 sr scan --repo . --fail-on critical,high   # gate a pipeline
 sr verify .security-review                 # re-check artefact digests
+sr verify .security-review --revoked revoked.txt   # honour a §5.11 revocation list
 sr evidence .security-review               # re-prove every cited line
 ```
 
@@ -223,7 +224,7 @@ A rendered example is in [`docs/example-report.md`](docs/example-report.md).
 | `sr report` | Rebuild Markdown, SARIF, HTML, or JSON from a report |
 | `sr explain <id>` | Print one finding's full reasoning chain |
 | `sr doctor` | Python, bundle, schemas, rules, scanners, CVSS library |
-| `sr verify` | Verify every artefact digest against the manifest |
+| `sr verify` | Verify every artefact digest against the manifest; `--revoked <file>` (one SHA-256 per line) exits 8 on a revoked rule-pack digest |
 | `sr evidence` | Re-prove every finding citation against the exact source line |
 | `sr coverage` | Show the per-file coverage ledger and every exclusion reason |
 | `sr languages` | Tiers, tools, and graduation backlog |
