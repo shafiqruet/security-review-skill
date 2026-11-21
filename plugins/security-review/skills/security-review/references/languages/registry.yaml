@@ -1,0 +1,55 @@
+# Language registry (§2.1, §2.6).
+#
+# The tier decides the depth of analysis and the highest confidence a finding in
+# that language may claim. A language graduates from C to A only by satisfying
+# all six artefacts of §2.6; listing it here does not grant coverage.
+version: "1"
+graduation_reference: "SECURITY_REVIEW_SKILL_PLAN.md §2.6"
+tiers:
+  A:
+    meaning: modeled
+    languages: [python, typescript, javascript, go]
+    tools: [semgrep-taint, secrets, sca, iac]
+    limits: authored taint rules, framework models, native linter, fixture corpus
+    confidence_cap: 1.0
+  B:
+    meaning: standard
+    languages: [java, kotlin, csharp, ruby, php, rust, swift, c, cpp, scala, elixir]
+    tools: [semgrep-generic, secrets, sca, iac]
+    limits: generic patterns and an interprocedural engine if licensed; no authored rules
+    confidence_cap: 0.75
+  C:
+    meaning: generic
+    languages: [shell, haskell, solidity, r, lua, perl, dart, unknown]
+    tools: [semgrep-generic, secrets, sca, iac]
+    limits: generic patterns and checklist only; no taint coverage
+    confidence_cap: 0.55
+  D:
+    meaning: excluded
+    languages: []
+    tools: []
+    limits: "excluded: no analyzable content"
+    confidence_cap: 0.0
+infrastructure:
+  languages: [terraform, dockerfile, kubernetes, cloudformation]
+  tools: [iac]
+  limits: policy-engine breadth; no taint
+  confidence_cap: 0.9
+# Graduation backlog: what each non-Tier-A language still needs (§2.6). The CLI
+# prints this through `sr languages` so the gap is visible rather than implied.
+graduation:
+  java: [authored-rules, framework-models, native-linter, corpus]
+  kotlin: [authored-rules, framework-models, native-linter, corpus]
+  csharp: [authored-rules, framework-models, native-linter, corpus]
+  ruby: [authored-rules, framework-models, native-linter, corpus]
+  php: [authored-rules, framework-models, native-linter, corpus]
+  rust: [authored-rules, framework-models, native-linter, corpus]
+  swift: [authored-rules, framework-models, native-linter, corpus]
+  c: [authored-rules, framework-models, native-linter, corpus]
+  cpp: [authored-rules, framework-models, native-linter, corpus]
+  scala: [authored-rules, framework-models, native-linter, corpus]
+  elixir: [authored-rules, framework-models, native-linter, corpus]
+  shell: [authored-rules, framework-models, native-linter, corpus]
+  haskell: [authored-rules, framework-models, native-linter, corpus]
+  solidity: [authored-rules, framework-models, native-linter, corpus]
+  dart: [authored-rules, framework-models, native-linter, corpus]

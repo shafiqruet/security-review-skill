@@ -1,0 +1,43 @@
+# Rule and rule-pack provenance (§5.4, §6.5)
+#
+# Every shipped rule states its origin and licence. A pack that cannot be traced
+# is not loaded. The digests are of the files as shipped; `sr version --json`
+# prints the aggregate pack digest used in the run manifest.
+version: "1"
+packs:
+  - name: security-review authored pack
+    path: semgrep/
+    origin: authored for this project
+    license: Apache-2.0
+    rules:
+      - SR-0001
+      - SR-0002
+      - SR-0003
+      - SR-0004
+      - SR-0005
+      - SR-0006
+      - SR-0007
+      - SR-0008
+      - SR-0009
+      - SR-0010
+  - name: security-review policy bindings
+    path: iac/
+    origin: authored for this project; binds Checkov CKV_AWS_24 and Trivy AVD-AWS-0107
+    license: Apache-2.0
+    rules:
+      - SR-0011
+  - name: security-review SCA binding
+    path: sca/
+    origin: authored for this project; binds Grype and OSV-Scanner advisory matches
+    license: Apache-2.0
+    rules:
+      - SR-0012
+  - name: security-review secrets configuration
+    path: secrets/gitleaks.toml
+    origin: authored for this project; provider shapes are public identifiers, not copied rules
+    license: Apache-2.0
+    rules: []
+# Third-party packs are not shipped. Registry rules from Semgrep carry the
+# Semgrep Rules License v1.0 and are therefore never bundled; see
+# rules/external/README.md for the pinning procedure.
+external: []

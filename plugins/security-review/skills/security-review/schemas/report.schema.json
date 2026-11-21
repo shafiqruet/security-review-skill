@@ -1,0 +1,738 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://security-review.local/schemas/report.schema.json",
+  "title": "SecurityReviewReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run",
+    "verdict",
+    "summary",
+    "coverage",
+    "findings",
+    "remediation_plan",
+    "improvements",
+    "control_coverage",
+    "suppressions",
+    "errors",
+    "attestation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "started_at",
+        "finished_at",
+        "operator",
+        "repo",
+        "mode",
+        "config_hash",
+        "rule_pack_digest",
+        "scanner_lock_digest",
+        "prompt_template_versions",
+        "model",
+        "detected_languages",
+        "counters"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operator": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "root",
+            "vcs",
+            "commit_sha",
+            "dirty"
+          ],
+          "properties": {
+            "root": {
+              "type": "string"
+            },
+            "vcs": {
+              "enum": [
+                "git",
+                "none"
+              ]
+            },
+            "commit_sha": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dirty": {
+              "type": "boolean"
+            },
+            "baseline_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "mode": {
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "config_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "rule_pack_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "scanner_lock_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "prompt_template_versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "model",
+            "temperature",
+            "snapshot_id"
+          ],
+          "properties": {
+            "provider": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "snapshot_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "temperature": {
+              "type": "number"
+            }
+          }
+        },
+        "detected_languages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "language",
+              "tier",
+              "files",
+              "loc",
+              "tools"
+            ],
+            "properties": {
+              "language": {
+                "type": "string"
+              },
+              "tier": {
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D"
+                ]
+              },
+              "overridden": {
+                "type": "boolean"
+              },
+              "files": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "loc": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "counters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scanner_findings",
+            "findings",
+            "rejected",
+            "tokens_in",
+            "tokens_out",
+            "cost_usd",
+            "truncated"
+          ],
+          "properties": {
+            "scanner_findings": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "findings": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rejected": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tokens_in": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tokens_out": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cost_usd": {
+              "type": "number",
+              "minimum": 0
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "headline",
+        "top_risk",
+        "next_action",
+        "limitations",
+        "asserts_secure"
+      ],
+      "properties": {
+        "headline": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "top_risk": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "next_action": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "asserts_secure": {
+          "const": false,
+          "description": "A report never asserts that the codebase is secure."
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "by_severity",
+        "by_state",
+        "by_language",
+        "llm_only_count",
+        "needs_validator_count",
+        "suppressed_count"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_severity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ],
+          "properties": {
+            "critical": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "high": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "medium": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "low": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "info": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "by_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "new",
+            "existing",
+            "fixed",
+            "unknown"
+          ],
+          "properties": {
+            "new": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "existing": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fixed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "by_language": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "llm_only_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "needs_validator_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suppressed_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "files_total",
+        "files_analyzed",
+        "loc_analyzed",
+        "entrypoints",
+        "rules_run",
+        "analyzers_applied",
+        "analyzers_skipped",
+        "excluded"
+      ],
+      "properties": {
+        "files_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_analyzed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "loc_analyzed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entrypoints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules_run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "analyzers_applied": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "analyzers_skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "analyzer",
+              "reason"
+            ],
+            "properties": {
+              "analyzer": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "reason"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "https://security-review.local/schemas/finding.schema.json"
+      }
+    },
+    "remediation_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queues"
+      ],
+      "properties": {
+        "queues": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "queue",
+              "finding_ids",
+              "effort"
+            ],
+            "properties": {
+              "queue": {
+                "enum": [
+                  "do_now",
+                  "do_next",
+                  "plan",
+                  "backlog"
+                ]
+              },
+              "finding_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "effort": {
+                "enum": [
+                  "small",
+                  "medium",
+                  "large"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "improvements": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "strategy",
+          "weakness_classes",
+          "discharges",
+          "impact",
+          "effort",
+          "cwe",
+          "owasp",
+          "owasp_edition",
+          "mapping_verified"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^SR-IMP-[0-9]{3}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 8
+          },
+          "strategy": {
+            "enum": [
+              "eliminate",
+              "isolate",
+              "constrain",
+              "centralise",
+              "fix_instances",
+              "practice"
+            ]
+          },
+          "weakness_classes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^MAP-[0-9]{3}$"
+            }
+          },
+          "discharges": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 20
+          },
+          "effort": {
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ]
+          },
+          "cwe": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^CWE-[0-9]{1,4}$"
+            }
+          },
+          "owasp": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^A(0[1-9]|10):202[15]$"
+            }
+          },
+          "owasp_edition": {
+            "enum": [
+              "2021",
+              "2025"
+            ]
+          },
+          "mapping_verified": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "control_coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "control",
+          "standard",
+          "state",
+          "finding_ids",
+          "verified"
+        ],
+        "properties": {
+          "control": {
+            "type": "string"
+          },
+          "standard": {
+            "enum": [
+              "cwe",
+              "owasp-top10",
+              "asvs",
+              "pci-dss",
+              "soc2",
+              "iso27001",
+              "nist-ssdf",
+              "owasp-llm-top10",
+              "owasp-agentic-skills-top10"
+            ]
+          },
+          "state": {
+            "enum": [
+              "covered",
+              "no_finding",
+              "not_assessed"
+            ]
+          },
+          "finding_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "suppressions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_id",
+          "path",
+          "reason",
+          "owner",
+          "expires",
+          "source"
+        ],
+        "properties": {
+          "rule_id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 20
+          },
+          "owner": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "enum": [
+              "inline",
+              "config",
+              "auto"
+            ]
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stage",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "stage": {
+            "enum": [
+              "recon",
+              "map",
+              "analyze",
+              "verify",
+              "report",
+              "remediate",
+              "bootstrap"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest_sha256",
+        "signature_alg",
+        "key_id",
+        "signature"
+      ],
+      "properties": {
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "signature_alg": {
+          "const": "ed25519"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+# Manual safe patterns for every shipped rule (§6.3, §9.3).
+#
+# These are guidance, not patches. The CLI never edits the reviewed repository
+# and never applies a diff. A report attaches the pattern for the cited rule and
+# labels it "manual, not applied"; the owner adapts it to the surrounding code.
+#
+# `safe` must be a complete, compilable-looking example in the rule's language,
+# not a fragment that hides the important argument. `sr selftest` asserts that
+# every rule has an entry and that the file is valid YAML.
+version: "1"
+patterns:
+  SR-0001:
+    language: python
+    safe: |
+      cursor.execute(
+          "SELECT id, total FROM invoices WHERE id = %s AND owner_id = %s",
+          (invoice_id, request.user.id),
+      )
+    note: Bind every request value as a query parameter; never concatenate or format SQL.
+  SR-0002:
+    language: python
+    safe: |
+      def ping(host: str) -> None:
+          allowed_hosts = {"api.internal.example"}
+          if host not in allowed_hosts:
+              raise ValueError("host is not allowed")
+          subprocess.run(["ping", "-c", "1", host], check=True)
+    note: Pass an argument array with no shell; validate against a closed allowlist.
+  SR-0003:
+    language: python
+    safe: |
+      return render_template("result.html", value=value)
+    note: Use an autoescaping template with a fixed template name; never render request data as a template.
+  SR-0004:
+    language: python
+    safe: |
+      parsed = urlparse(target)
+      if parsed.scheme not in {"https"} or parsed.hostname not in allowed_hosts:
+          raise ValueError("destination is not allowed")
+      response = requests.get(parsed.geturl(), timeout=5, allow_redirects=False)
+    note: Resolve and validate the destination against an allowlist; block loopback and metadata ranges.
+  SR-0005:
+    language: python
+    safe: |
+      invoice = Invoice.objects.get(id=invoice_id, owner=request.user)
+    note: Bind the owner or tenant in the lookup itself; a post-fetch check is race-prone.
+  SR-0006:
+    language: python
+    safe: |
+      @app.route("/reports", methods=["POST"])
+      @login_required
+      @requires_role("analyst")
+      def create_report():
+          ...
+    note: Put the guard on the route (or in middleware that provably covers it), not on the client.
+  SR-0007:
+    language: python
+    safe: |
+      DATABASE_PASSWORD = os.environ["DATABASE_PASSWORD"]
+    note: Load the secret from the runtime environment or a secret manager; rotate the exposed value.
+  SR-0008:
+    language: python
+    safe: |
+      data = json.loads(payload)
+    note: Use a data-only format such as JSON; never unpickle untrusted bytes, even after a signature check.
+  SR-0009:
+    language: python
+    safe: |
+      base = Path("/srv/reports").resolve()
+      candidate = (base / user_path).resolve()
+      if base not in candidate.parents:
+          raise ValueError("path escapes the report directory")
+      return candidate.read_text(encoding="utf-8")
+    note: Resolve the final path and require containment; do not strip "../" as a filter.
+  SR-0010:
+    language: python
+    safe: |
+      digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
+    note: Use SHA-256 or stronger for integrity; use bcrypt, scrypt, or Argon2 for passwords.
+  SR-0011:
+    language: hcl
+    safe: |
+      resource "aws_security_group_rule" "https" {
+        type              = "ingress"
+        from_port         = 443
+        to_port           = 443
+        protocol          = "tcp"
+        cidr_blocks       = ["10.0.0.0/8"]
+        security_group_id = aws_security_group.app.id
+      }
+    note: Restrict ingress to known networks; put public traffic behind a load balancer and WAF.
+  SR-0012:
+    language: text
+    safe: |
+      jinja2==3.1.4
+    note: Upgrade to a release that contains the advisory fix, regenerate the lockfile, and re-run the tests.

@@ -1,0 +1,116 @@
+# A complete, schema-valid security-review configuration.
+#
+# `sr scan` rejects an unknown key, so this file doubles as the reference for
+# every option. Values shown are defaults unless noted; `targets` was detected
+# from this repository by `sr init`. Generate a minimal file with `sr init
+# --in-repo`; keep site-specific values in your repository and shared values in
+# ~/.config/security-review/config.yaml.
+
+repo:
+  root: .
+  vcs: git
+  commit: null
+  baseline_ref: null
+scanners:
+  semgrep:
+    enabled: true
+    rule_packs:
+    - rules/semgrep/
+    timeout_seconds: 30
+    max_memory_mb: 4000
+    pro_engine: false
+  codeql:
+    enabled: false
+    build_command: null
+    query_suite: security-extended
+    license: none
+  gitleaks:
+    enabled: true
+    config: rules/secrets/gitleaks.toml
+    history: true
+  trufflehog:
+    enabled: true
+    live_verification: false
+  sca:
+    enabled: true
+    sbom_format: cyclonedx-json
+    reachability: report-only
+  iac:
+    checkov: true
+    trivy_config: true
+rules:
+  packs:
+  - rules/semgrep/
+  disabled: []
+llm:
+  provider: none
+  model: none
+  retry:
+    max_attempts: 3
+    backoff_seconds: 2
+  timeout_seconds: 120
+  max_cost_usd: 5
+  cache_ttl_hours: 168
+  cache_max_mb: 512
+  base_url: null
+  local_models_only: false
+  redact_before_send: true
+  temperature: 0
+  chunk_token_budget: 60000
+  concurrency: 4
+  max_triage_passes: 2
+  max_run_tokens: 2000000
+  gap_hunt: true
+severity:
+  report_min: low
+  gate_fail_on:
+  - critical
+  - high
+  gate_min_confidence: 0.7
+  critical_requires_human_confirm: true
+scope:
+  include_paths: []
+  exclude_paths: []
+  max_file_bytes: 1048576
+  diff_only: false
+suppressions:
+  file: .security-review-ignore.yaml
+  max_expiry_days: 90
+execution:
+  mode: static-only
+  network: none
+  sandbox: none
+  user_confirmation_token: null
+  allow_poc_execution: false
+telemetry:
+  enabled: false
+  endpoint: null
+  include_code: false
+output:
+  dir: .security-review
+  formats:
+  - json
+  - markdown
+  - sarif
+  include_code_snippets: true
+  redact_secrets: true
+version: 0.1.0
+targets:
+- id: repo
+  path: .
+  languages:
+  - dockerfile
+  - make
+  - python
+  - terraform
+  auto_detect: true
+  excludes:
+  - '**/node_modules/**'
+  - '**/vendor/**'
+  - '**/.venv/**'
+  - '**/dist/**'
+  - '**/build/**'
+  entrypoints: []
+  tier_overrides: {}
+  data_classes:
+  - internal

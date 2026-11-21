@@ -1,0 +1,96 @@
+# Rule index: the stable facts the pipeline needs without parsing a rule body.
+#
+# `category` is the primary MAP identifier a rule's findings carry (§6.3 rule
+# summary). A rule that covers more than one category lists the extras under
+# `also_categories`; the primary one alone feeds the deduplication fingerprint,
+# so two weakness classes on one line never merge (§8.5).
+version: "1.0.0"
+rules:
+  SR-0001:
+    category: MAP-001
+    also_categories: []
+    dialect: semgrep-taint
+    language: python
+    file: semgrep/python/sql-injection.yaml
+  SR-0002:
+    category: MAP-002
+    also_categories: []
+    dialect: semgrep-taint
+    language: python
+    file: semgrep/python/command-injection.yaml
+  SR-0003:
+    category: MAP-003
+    also_categories: []
+    dialect: semgrep-taint
+    language: python
+    file: semgrep/python/xss.yaml
+  SR-0004:
+    category: MAP-004
+    also_categories: []
+    dialect: semgrep-taint
+    language: python
+    file: semgrep/python/ssrf.yaml
+  SR-0005:
+    category: MAP-005
+    also_categories: []
+    dialect: semgrep-taint
+    language: python
+    file: semgrep/python/idor.yaml
+    llm_only: true
+  SR-0006:
+    category: MAP-006
+    also_categories: [MAP-022]
+    dialect: semgrep-taint
+    language: python
+    file: semgrep/python/missing-authorization.yaml
+    llm_only: true
+  SR-0007:
+    category: MAP-008
+    also_categories: []
+    dialect: semgrep-search
+    language: python
+    file: semgrep/python/hardcoded-secret.yaml
+  SR-0008:
+    category: MAP-009
+    also_categories: []
+    dialect: semgrep-search
+    language: python
+    file: semgrep/python/insecure-deserialization.yaml
+  SR-0009:
+    category: MAP-010
+    also_categories: []
+    dialect: semgrep-taint
+    language: python
+    file: semgrep/python/path-traversal.yaml
+  SR-0010:
+    category: MAP-011
+    also_categories: [MAP-012]
+    dialect: semgrep-search
+    language: python
+    file: semgrep/python/weak-crypto.yaml
+  SR-0011:
+    category: MAP-019
+    also_categories: []
+    dialect: checkov-policy
+    language: terraform
+    file: iac/public-ingress.yaml
+  SR-0012:
+    category: MAP-017
+    also_categories: []
+    dialect: grype-advisory
+    language: any
+    file: sca/vulnerable-dependency.yaml
+# Checks that a mechanical finding can be suppressed by, used by the refutation
+# pass before a candidate is reported (§4.6). Keys are MAP identifiers.
+refutation_checks:
+  MAP-001: [parameterised-query, allowlist, constant-query]
+  MAP-002: [argument-array, no-shell, allowlist]
+  MAP-003: [autoescape, escaped-output, static-template]
+  MAP-004: [allowlisted-host, no-redirect, constant-url]
+  MAP-005: [ownership-predicate, tenant-scope, constant-identifier]
+  MAP-006: [guard-decorator, route-middleware, authentication-required]
+  MAP-008: [placeholder-value, test-fixture, documented-example]
+  MAP-009: [safe-serializer, type-restricted-loader, no-untrusted-input]
+  MAP-010: [path-canonicalisation, allowlisted-basename, constant-path]
+  MAP-011: [legacy-data-only, protocol-compatibility, non-security-purpose]
+  MAP-019: [restricted-cidr, private-subnet, no-public-port]

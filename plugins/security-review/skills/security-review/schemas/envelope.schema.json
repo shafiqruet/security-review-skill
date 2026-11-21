@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://security-review.local/schemas/envelope.schema.json",
+  "title": "RawFindingEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "envelope_version",
+    "run_id",
+    "scanner",
+    "scanner_version",
+    "rule_id",
+    "native_id",
+    "category",
+    "message",
+    "location",
+    "severity_raw",
+    "mapping"
+  ],
+  "properties": {
+    "envelope_version": {
+      "const": "1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "scanner": {
+      "enum": [
+        "semgrep",
+        "codeql",
+        "gitleaks",
+        "trufflehog",
+        "grype",
+        "osv-scanner",
+        "checkov",
+        "trivy",
+        "slicer",
+        "llm"
+      ]
+    },
+    "scanner_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rule_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "native_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "pattern": "^MAP-[0-9]{3}$"
+    },
+    "target_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Identifier of the target or service that owns the file, so findings route to an owner in a monorepo."
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line_start",
+        "line_end"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line_start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "line_end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "snippet": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([0-9a-f]{7,40})?$"
+        }
+      }
+    },
+    "severity_raw": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info",
+        "unknown"
+      ]
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cwe",
+        "owasp",
+        "verified"
+      ],
+      "properties": {
+        "cwe": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^CWE-[0-9]{1,4}$"
+          }
+        },
+        "owasp": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^A(0[1-9]|10):2021$"
+          }
+        },
+        "verified": {
+          "enum": [
+            "all",
+            "cwe,owasp",
+            "none"
+          ]
+        }
+      }
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purl": {
+          "type": "string"
+        },
+        "installed_version": {
+          "type": "string"
+        },
+        "fixed_versions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "advisory_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "epss": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "secret": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "detector": {
+          "type": "string"
+        },
+        "entropy": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "redacted": {
+          "type": "string"
+        },
+        "verified_active": {
+          "type": "boolean"
+        }
+      }
+    },
+    "dataflow": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "line",
+          "label"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "enum": [
+              "source",
+              "propagation",
+              "sanitizer",
+              "sink"
+            ]
+          }
+        }
+      }
+    },
+    "sarif_rule_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

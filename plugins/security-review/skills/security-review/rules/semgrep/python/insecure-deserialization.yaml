@@ -1,0 +1,47 @@
+rules:
+  - id: python.lang.security.audit.unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Unsafe deserialization of untrusted data. Use JSON, or verify a
+      signature before unpickling.
+    metadata:
+      id: SR-0008
+      version: 1.0.0
+      name: Unsafe deserialization of untrusted data
+      severity: critical
+      coverage_state: automatic
+      cwe: [CWE-502]
+      owasp: [A08:2021, A08:2025]
+      owasp_edition: "2025"
+      asvs_objective: "Deserialization and untrusted data"
+      cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+      languages: [python]
+      dialects: [semgrep-search]
+      description: >
+        Untrusted bytes reach a deserializer that can instantiate arbitrary
+        types, which yields remote code execution when the payload is crafted.
+      data_flow:
+        sources: [request.data, request.json, socket.recv]
+        sinks: [pickle.loads, pickle.load, yaml.load, marshal.loads]
+        sanitizers: [json.loads]
+      remediation: >
+        Replace the deserializer with a data-only format such as JSON, or
+        verify a signature over the payload before deserialising it.
+      references:
+        - https://cwe.mitre.org/data/definitions/502.html
+        - https://owasp.org/www-community/attacks/deserialization_of_untrusted_data
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0008/python/vulnerable
+        safe: tests/fixtures/SR-0008/python/safe
+      tags: [security, deserialization, rce]
+      not_detected:
+        - Deserialization implemented in a native extension
+        - Signed payloads whose verification is enforced elsewhere
+    patterns:
+      - pattern-either:
+          - pattern: pickle.loads(...)
+          - pattern: pickle.load(...)
+          - pattern: marshal.loads(...)
+          - pattern: yaml.load($X)
+      - pattern-not: yaml.safe_load(...)

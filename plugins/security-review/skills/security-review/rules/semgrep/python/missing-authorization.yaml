@@ -1,0 +1,56 @@
+rules:
+  - id: python.lang.security.audit.route-without-auth-guard
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A state-changing route reads or writes data with no authentication
+      decorator or middleware on the path. Confirm the guard, then add it.
+    metadata:
+      id: SR-0006
+      version: 1.0.0
+      name: State-changing route without an authentication guard
+      severity: high
+      coverage_state: semi-automatic
+      cwe: [CWE-306, CWE-862]
+      owasp: [A07:2021, A07:2025]
+      owasp_edition: "2025"
+      asvs_objective: "Authentication and access control enforcement"
+      cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:N"
+      languages: [python]
+      dialects: [semgrep-taint]
+      description: >
+        A route that mutates data is registered with no visible authentication
+        decorator, and no framework-wide guard covers it.
+      data_flow:
+        sources: [request]
+        sinks: [db.session.commit, objects.create, objects.update, delete]
+        sanitizers: [login_required, auth_required, jwt_required]
+      remediation: >
+        Put the authentication guard on the route or on the blueprint, and
+        return not-found for objects the caller does not own.
+      references:
+        - https://cwe.mitre.org/data/definitions/306.html
+        - https://cwe.mitre.org/data/definitions/862.html
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0006/python/vulnerable
+        safe: tests/fixtures/SR-0006/python/safe
+      tags: [security, authentication, authorization]
+      not_detected:
+        - Routes protected by framework-wide middleware registered elsewhere
+        - Routes whose guard is applied by a custom decorator wrapper
+    pattern-sources:
+      - pattern: request
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $S.$M.commit()
+              - pattern: $M.objects.create(...)
+              - pattern: $M.objects.update(...)
+              - pattern: $M.objects.delete()
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern: $F.login_required(...)
+              - pattern: $F.auth_required(...)
+              - pattern: $F.jwt_required(...)

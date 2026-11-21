@@ -1,0 +1,32 @@
+{
+  "source": "OWASP ASVS 5.0 release archive (not pinned in v0.1; unresolved)",
+  "complete": false,
+  "entries": [
+    "Access control enforcement",
+    "Authentication",
+    "Authentication and credential storage",
+    "CORS and origin validation",
+    "Communication security",
+    "Component inventory and patching",
+    "Credential storage and secrets management",
+    "Cryptographic practices",
+    "Deserialization and untrusted data",
+    "File and resource handling",
+    "File upload validation",
+    "Infrastructure hardening",
+    "Injection prevention",
+    "Input validation and allowlisting",
+    "Input validation and injection prevention",
+    "Input validation and untrusted data handling",
+    "Least privilege for workloads",
+    "Logging and monitoring hygiene",
+    "Output encoding and browser security",
+    "Request integrity and CSRF defense",
+    "Server-side request forgery prevention",
+    "Token verification",
+    "URL and redirect validation",
+    "Untrusted input handling",
+    "Untrusted input handling in automation",
+    "XML and parser hardening"
+  ]
+}

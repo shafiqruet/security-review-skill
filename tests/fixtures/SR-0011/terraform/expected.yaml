@@ -1,0 +1,12 @@
+rule_id: SR-0011
+vulnerable:
+  expect_lines: []
+  expect_count: null
+  expect_check_ids:
+  - CKV_AWS_24
+  - AVD-AWS-0107
+  note: 'block match: the ingress block, not a single line'
+safe:
+  expect_lines: []
+  expect_count: 0
+  require_no_match: true

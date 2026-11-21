@@ -1,0 +1,104 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[cvss]'
+      - name: Contracts match the plan
+        run: |
+          python tools/extract_plan_contracts.py --check
+          python tools/extract_plan_rules.py --check
+          python tools/extract_plan_mappings.py --check
+      - name: Standards mappings resolve
+        run: |
+          python plugins/security-review/skills/security-review/scripts/verify_mappings.py --check
+      - name: Unit and contract tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Rule fixtures
+        run: sr selftest
+      - name: Mode 0 smoke test
+        run: |
+          sr scan --repo . --output-dir .security-review
+          sr verify .security-review
+      - name: Recorded scan satisfies the schemas
+        run: |
+          sr scan --repo tests/fixtures/repos/vulnerable-service \
+                   --from tests/contract \
+                   --output-dir .security-review-recorded || true
+          sr verify .security-review-recorded
+          sr evidence .security-review-recorded
+      - name: Baseline, suppression, triage, and HTML paths
+        run: |
+          set -euo pipefail
+          OUT=.security-review-recorded
+          sr baseline init --output "$OUT/baseline.json"
+          sr scan --repo tests/fixtures/repos/vulnerable-service \
+                   --from tests/contract --output-dir "$OUT" \
+                   --baseline "$OUT/baseline.json" || true
+          sr baseline compare --baseline "$OUT/baseline.json"
+          sr triage --from "$OUT" --output-dir "$OUT" || true
+          sr report --from "$OUT/report.json" --format html --output-dir "$OUT"
+          test -s "$OUT/report.html"
+          sr evidence "$OUT"
+          sr doctor
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Install the wheel outside the source tree
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/wheel-venv
+          /tmp/wheel-venv/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/wheel-venv/bin/sr version
+          /tmp/wheel-venv/bin/sr selftest
+          /tmp/wheel-venv/bin/sr scan \
+            --repo "$GITHUB_WORKSPACE/tests/fixtures/repos/vulnerable-service" \
+            --from "$GITHUB_WORKSPACE/tests/contract" \
+            --output-dir /tmp/wheel-out || test $? -eq 1
+          /tmp/wheel-venv/bin/sr verify /tmp/wheel-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate the plugin and marketplace manifests
+        run: |
+          npx --yes @anthropic-ai/claude-code plugin validate .claude-plugin/marketplace.json
+          npx --yes @anthropic-ai/claude-code plugin validate plugins/security-review/.claude-plugin/plugin.json

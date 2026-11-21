@@ -1,0 +1,115 @@
+{
+  "finding_id": "SR-F-0001",
+  "rule_id": "SR-0002",
+  "category": "MAP-002",
+  "title": "OS command injection from request data",
+  "severity": "critical",
+  "confidence": 0.76,
+  "cwe": [
+    "CWE-78"
+  ],
+  "owasp": [
+    "A03:2021"
+  ],
+  "owasp_edition": "2025",
+  "asvs": [
+    "Input validation and injection prevention"
+  ],
+  "mapping_verified": false,
+  "cvss": {
+    "version": "4.0",
+    "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+    "score": 9.8,
+    "v3_1": {
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:X",
+      "score": 9.8
+    },
+    "metrics": {
+      "AV": "N",
+      "AC": "L",
+      "AT": "N",
+      "PR": "N",
+      "UI": "N",
+      "VC": "H",
+      "VI": "H",
+      "VA": "H",
+      "SC": "N",
+      "SI": "N",
+      "SA": "N",
+      "score_source": "cvss_v3_1_fallback"
+    }
+  },
+  "location": {
+    "file": "app.py",
+    "line_start": 17,
+    "line_end": 17,
+    "snippet": "@app.route(\"/ping\")",
+    "commit_sha": null
+  },
+  "data_flow_path": [
+    {
+      "file": "app.py",
+      "line": 17,
+      "label": "sink",
+      "code": "@app.route(\"/ping\")"
+    }
+  ],
+  "evidence": {
+    "tier": "tool_corroborated",
+    "citations": [
+      {
+        "file": "app.py",
+        "line": 17,
+        "quote": "@app.route(\"/ping\")"
+      }
+    ],
+    "refutation": {
+      "status": "survived",
+      "note": "no mechanical refutation found"
+    },
+    "corroborators": []
+  },
+  "impact": "OS command injection can be exercised through os command injection from request data, giving an attacker the effect described by CWE-78.",
+  "exploitability": {
+    "reachable": "public",
+    "reachable_from": [
+      "app.py"
+    ],
+    "preconditions": []
+  },
+  "poc": {
+    "exists": false,
+    "kind": "none",
+    "path": null
+  },
+  "remediation": {
+    "summary": "Replace the shell call with an argument array and no shell interpretation, and validate the argument against an allowlist.",
+    "code_snippet": "Replace the shell call with an argument array and no shell interpretation, and validate the argument against an allowlist.",
+    "patch_path": null,
+    "references": [
+      "https://cwe.mitre.org/data/definitions/78.html",
+      "https://owasp.org/www-community/attacks/command_injection"
+    ],
+    "blocked_reason": null
+  },
+  "detected_by": [
+    "semgrep"
+  ],
+  "created_at": "2026-11-20T18:20:35Z",
+  "fingerprint": "19369b0d90ad1bbe7f21120e8fea5d47aac891d8f8e5e2d9726a19016ad3e46a",
+  "state": "new",
+  "language": "python",
+  "tier": "A",
+  "mode": 1,
+  "target_id": "repo",
+  "priority": {
+    "score": 10.0,
+    "rank": 1,
+    "queue": "do_now",
+    "multipliers": {
+      "asset": 1.0,
+      "data": 1.0,
+      "exposure": 1.25
+    }
+  }
+}

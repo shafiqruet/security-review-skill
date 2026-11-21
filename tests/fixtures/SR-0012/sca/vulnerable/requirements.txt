@@ -1,0 +1,4 @@
+# Pinned to a version inside the affected range of a published advisory, so
+# `grype` and `osv-scanner` both report it. Replace with the fixed version to
+# make the fixture safe.
+jinja2==2.11.2

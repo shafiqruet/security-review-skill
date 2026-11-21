@@ -1,0 +1,686 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://security-review.local/schemas/config.schema.json",
+  "title": "SecurityReviewConfig",
+  "description": "Inputs contract for the security-review skill.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "repo",
+    "targets",
+    "scanners",
+    "llm",
+    "execution",
+    "output"
+  ],
+  "properties": {
+    "version": {
+      "const": "0.1.0"
+    },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root"
+      ],
+      "properties": {
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "vcs": {
+          "enum": [
+            "git",
+            "none"
+          ],
+          "default": "git"
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([0-9a-f]{7,40})?$",
+          "default": null
+        },
+        "baseline_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "Git ref for incremental scans. null means full scan."
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "path",
+          "languages"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "languages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9+#._-]{1,31}$"
+            },
+            "description": "Any language identifier. The registry in references/languages/registry.yaml maps each identifier to a tier (\u00a72.1); an unknown identifier is treated as Tier C."
+          },
+          "auto_detect": {
+            "type": "boolean",
+            "default": true,
+            "description": "Detect languages from extensions, shebangs, and manifests when true. Set false to analyse exactly the listed set."
+          },
+          "excludes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "**/node_modules/**",
+              "**/vendor/**",
+              "**/.venv/**",
+              "**/dist/**",
+              "**/build/**"
+            ]
+          },
+          "entrypoints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Globs for HTTP handlers, consumers, CLIs, cron jobs."
+          },
+          "tier_overrides": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                "A",
+                "B",
+                "C",
+                "D"
+              ]
+            },
+            "default": {},
+            "description": "Force a coverage tier for a language, for example to run a Tier B language with the full generic checklist. The override is recorded in the report coverage table."
+          },
+          "data_classes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "public",
+                "internal",
+                "confidential",
+                "regulated",
+                "secret"
+              ]
+            },
+            "default": [
+              "internal"
+            ]
+          }
+        }
+      }
+    },
+    "scanners": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "semgrep": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "rule_packs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [
+                "rules/semgrep/"
+              ]
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 300,
+              "default": 30
+            },
+            "max_memory_mb": {
+              "type": "integer",
+              "minimum": 512,
+              "default": 4000
+            },
+            "pro_engine": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "codeql": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "license"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "license": {
+              "enum": [
+                "none",
+                "ghas",
+                "open-source"
+              ]
+            },
+            "build_command": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "query_suite": {
+              "enum": [
+                "security-extended",
+                "security-and-quality"
+              ],
+              "default": "security-extended"
+            }
+          }
+        },
+        "gitleaks": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "config": {
+              "type": "string",
+              "default": "rules/secrets/gitleaks.toml"
+            },
+            "history": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "trufflehog": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "live_verification": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "sca": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "sbom_format": {
+              "enum": [
+                "cyclonedx-json"
+              ],
+              "default": "cyclonedx-json"
+            },
+            "reachability": {
+              "enum": [
+                false,
+                "report-only"
+              ],
+              "default": "report-only"
+            }
+          }
+        },
+        "iac": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "checkov": {
+              "type": "boolean",
+              "default": true
+            },
+            "trivy_config": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "packs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "rules/semgrep/"
+          ],
+          "description": "Semgrep rule directories shipped with the skill. Third-party packs are rejected unless digest-pinned under rules/external/ (\u00a75.4)."
+        },
+        "disabled": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^SR-[0-9]{4}$"
+          },
+          "default": [],
+          "description": "Rule ids to skip. Every disabled rule is named in the run manifest and the report coverage block."
+        }
+      }
+    },
+    "llm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "model"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "default": 3
+            },
+            "backoff_seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60,
+              "default": 2
+            }
+          }
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 600,
+          "default": 120
+        },
+        "max_cost_usd": {
+          "type": "number",
+          "minimum": 0,
+          "default": 5,
+          "description": "Hard spend ceiling for one run. Exceeding it stops triage and emits a partial report with partial_run true."
+        },
+        "cache_ttl_hours": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 168
+        },
+        "cache_max_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 512
+        },
+        "base_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "Endpoint for a self-hosted or local model runtime. Set it to keep source code on the operator's own infrastructure."
+        },
+        "local_models_only": {
+          "type": "boolean",
+          "default": false
+        },
+        "redact_before_send": {
+          "type": "boolean",
+          "default": true,
+          "description": "Refuse any provider endpoint outside the configured base_url."
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.2,
+          "default": 0
+        },
+        "chunk_token_budget": {
+          "type": "integer",
+          "minimum": 4000,
+          "maximum": 200000,
+          "default": 60000
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 4
+        },
+        "max_triage_passes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "default": 2
+        },
+        "max_run_tokens": {
+          "type": "integer",
+          "minimum": 50000,
+          "default": 2000000
+        },
+        "gap_hunt": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "severity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "report_min": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ],
+          "default": "low"
+        },
+        "gate_fail_on": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "default": [
+            "critical",
+            "high"
+          ]
+        },
+        "gate_min_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.7
+        },
+        "critical_requires_human_confirm": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "exclude_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "max_file_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "default": 1048576
+        },
+        "diff_only": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "suppressions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "default": ".security-review-ignore.yaml"
+        },
+        "require_reason": {
+          "const": true
+        },
+        "require_expiry": {
+          "const": true
+        },
+        "max_expiry_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "default": 90
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "static-only",
+            "sandboxed-verification"
+          ]
+        },
+        "network": {
+          "enum": [
+            "none",
+            "verification-endpoints-only"
+          ],
+          "default": "none"
+        },
+        "sandbox": {
+          "enum": [
+            "none",
+            "gvisor",
+            "firecracker",
+            "ephemeral-container"
+          ],
+          "default": "none"
+        },
+        "user_confirmation_token": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "allow_poc_execution": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "include_code": {
+          "const": false,
+          "description": "Always false. Telemetry carries counters, durations, and tool versions only: never source text, file paths, secrets, or finding content."
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dir"
+      ],
+      "properties": {
+        "dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "formats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "json",
+              "markdown",
+              "sarif",
+              "html"
+            ]
+          },
+          "default": [
+            "json",
+            "markdown",
+            "sarif"
+          ]
+        },
+        "include_code_snippets": {
+          "type": "boolean",
+          "default": true
+        },
+        "redact_secrets": {
+          "const": true
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "mode": {
+                "const": "sandboxed-verification"
+              }
+            }
+          }
+        },
+        "required": [
+          "execution"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution": {
+            "required": [
+              "sandbox",
+              "user_confirmation_token"
+            ],
+            "properties": {
+              "sandbox": {
+                "not": {
+                  "const": "none"
+                }
+              },
+              "network": {
+                "const": "verification-endpoints-only"
+              },
+              "user_confirmation_token": {
+                "type": "string",
+                "minLength": 32
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "scanners": {
+            "properties": {
+              "trufflehog": {
+                "properties": {
+                  "live_verification": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "scanners"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "mode": {
+                "const": "sandboxed-verification"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

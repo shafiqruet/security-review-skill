@@ -1,0 +1,8 @@
+rule_id: SR-0012
+vulnerable:
+  expect_advisories: [CVE-2020-28493, GHSA-462w-v97r-4m45]
+  expect_count: 1
+safe:
+  expect_advisories: []
+  expect_count: 0
+  require_no_match: true

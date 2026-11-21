@@ -1,0 +1,57 @@
+# SR-0012 — Vulnerable dependency (SCA binding rule)
+#
+# This is the software-composition counterpart of SR-0011: a metadata wrapper
+# that binds a Grype advisory and an OSV advisory to the canonical schema, so a
+# dependency finding joins the same deduplication, scoring, and report pipeline
+# as a code finding. It is a rule with fixtures like any other (§6.4); the
+# fixtures are manifests rather than source files.
+id: SR-0012
+version: 1.0.0
+name: Dependency affected by a published advisory
+severity: high
+coverage_state: automatic
+cwe:
+  - CWE-1395
+owasp:
+  - A06:2021
+  - A03:2025
+owasp_edition: "2025"
+asvs_objective: "Component inventory and patching"
+cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+languages:
+  - python
+  - javascript
+  - typescript
+  - go
+dialects:
+  - grype-advisory
+  - osv-advisory
+detection:
+  policy_id:
+    grype: any advisory match
+    osv: any advisory match
+  description: >
+    An installed dependency version is inside the affected range of a published
+    advisory, so exploitation of that advisory applies to this repository.
+data_flow:
+  sources:
+    - lockfile
+  sinks: []
+  sanitizers: []
+remediation: >
+  Upgrade to the smallest fixed version the advisory names, or record a
+  documented compensating control when no fixed version exists.
+references:
+  - https://cwe.mitre.org/data/definitions/1395.html
+  - https://osv.dev
+test_fixtures:
+  vulnerable: tests/fixtures/SR-0012/sca/vulnerable
+  safe: tests/fixtures/SR-0012/sca/safe
+tags:
+  - security
+  - supply-chain
+  - dependency
+not_detected:
+  - A vulnerable version reached only through a transitive resolution the lockfile does not record
+  - A package that is vulnerable but excluded from the runtime image
+  - Reachability of the vulnerable function inside the dependency

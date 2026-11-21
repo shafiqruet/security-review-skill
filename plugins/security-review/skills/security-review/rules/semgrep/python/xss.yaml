@@ -1,0 +1,57 @@
+rules:
+  - id: python.lang.security.audit.xss-template-value
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Request data reaches a template or response without escaping. Render
+      with auto-escaping, or mark the value safe deliberately.
+    metadata:
+      id: SR-0003
+      version: 1.1.0
+      name: Reflected XSS through unescaped template output
+      severity: high
+      coverage_state: automatic
+      cwe: [CWE-79]
+      owasp: [A03:2021, A05:2025]
+      owasp_edition: "2025"
+      asvs_objective: "Output encoding and browser security"
+      cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N"
+      languages: [python]
+      dialects: [semgrep-taint]
+      description: >
+        A value from an HTTP request reaches a template render or a response body
+        without context-appropriate escaping, so an attacker controls script
+        content in the victim's browser.
+      data_flow:
+        sources: [request.args, request.form, request.json, request.values]
+        sinks: [render_template_string, Markup, HttpResponse, make_response]
+        sanitizers: [markupsafe.escape, escape]
+      remediation: >
+        Render templates with auto-escaping enabled, and never mark a request
+        value as safe markup.
+      references:
+        - https://cwe.mitre.org/data/definitions/79.html
+        - https://owasp.org/www-community/attacks/xss/
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0003/python/vulnerable
+        safe: tests/fixtures/SR-0003/python/safe
+      tags: [security, xss, web]
+      not_detected:
+        - Client-side rendering that bypasses the server template engine
+        - Injection into a script context rather than an HTML context
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              $REQ.request.$SOURCE(...)
+          - metavariable-regex:
+              metavariable: $SOURCE
+              regex: ^(args|form|json|values|GET|POST)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: render_template_string(...)
+              - pattern: flask.Markup(...)
+              - pattern: flask.Response(...)
+    pattern-sanitizers:
+      - pattern: markupsafe.escape(...)

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "security-review",
+  "description": "Orchestrated, evidence-bound security review: scanner orchestration, script-computed scoring, and a report a team can act on.",
+  "owner": {
+    "name": "Application Security Engineering",
+    "email": "security@example.com"
+  },
+  "plugins": [
+    {
+      "name": "security-review",
+      "description": "Security review skill, rule pack, schemas, and the isolated refutation subagent.",
+      "source": "./plugins/security-review"
+    }
+  ]
+}

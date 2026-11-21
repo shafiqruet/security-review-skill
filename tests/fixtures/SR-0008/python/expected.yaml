@@ -1,0 +1,9 @@
+rule_id: SR-0008
+vulnerable:
+  expect_lines:
+  - 11
+  expect_count: 1
+safe:
+  expect_lines: []
+  expect_count: 0
+  require_no_match: true

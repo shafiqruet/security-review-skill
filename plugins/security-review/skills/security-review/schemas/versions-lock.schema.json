@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://security-review.local/schemas/versions-lock.schema.json",
+  "title": "ScannerVersionLock",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lock_version",
+    "generated_by",
+    "scanners"
+  ],
+  "properties": {
+    "lock_version": {
+      "const": "1"
+    },
+    "generated_by": {
+      "const": "scripts/lock_versions.py"
+    },
+    "scanners": {
+      "type": "array",
+      "minItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "min_series",
+          "version",
+          "sha256",
+          "source_url"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "semgrep",
+              "codeql",
+              "gitleaks",
+              "trufflehog",
+              "syft",
+              "grype",
+              "trivy",
+              "checkov",
+              "osv-scanner"
+            ]
+          },
+          "min_series": {
+            "type": "string",
+            "pattern": "^[0-9]+[.][0-9]+$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_url": {
+            "type": "string",
+            "pattern": "^https://[^ ]+$"
+          }
+        }
+      }
+    }
+  }
+}

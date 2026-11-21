@@ -1,0 +1,18 @@
+{
+  "matches": [
+    {
+      "vulnerability": {
+        "id": "CVE-2020-28493",
+        "severity": "High",
+        "fix": {"versions": ["2.11.3"]},
+        "description": "ReDoS in jinja2"
+      },
+      "artifact": {
+        "name": "jinja2",
+        "version": "2.11.2",
+        "purl": "pkg:pypi/jinja2@2.11.2",
+        "locations": [{"path": "requirements.txt"}]
+      }
+    }
+  ]
+}

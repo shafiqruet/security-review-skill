@@ -1,0 +1,57 @@
+rules:
+  - id: python.lang.security.audit.sql-injection
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Request data reaches a SQL query without parameterisation. Use a
+      parameterised query.
+    metadata:
+      id: SR-0001
+      version: 1.2.0
+      name: SQL injection from request data
+      severity: high
+      coverage_state: automatic
+      cwe: [CWE-89]
+      owasp: [A03:2021, A05:2025]
+      owasp_edition: "2025"
+      asvs_objective: "Injection prevention"
+      cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+      languages: [python]
+      dialects: [semgrep-taint]
+      description: >
+        A value that originates in an HTTP request reaches a SQL query without
+        parameterisation, so an attacker controls the query structure.
+      data_flow:
+        sources: [request.args, request.form, request.json, request.values]
+        sinks: [cursor.execute, connection.cursor]
+        sanitizers: [sqlalchemy.text]
+      remediation: >
+        Use a parameterised query; never build SQL by concatenation or formatting.
+      references:
+        - https://cwe.mitre.org/data/definitions/89.html
+        - https://owasp.org/www-community/attacks/SQL_Injection
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0001/python/vulnerable
+        safe: tests/fixtures/SR-0001/python/safe
+      tags: [security, injection, database]
+      not_detected:
+        - Raw SQL assembled inside a stored procedure body
+        - Injection through an ORM extension that bypasses the driver
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              $REQ.request.$SOURCE(...)
+          - metavariable-regex:
+              metavariable: $SOURCE
+              regex: ^(args|form|json|values|GET|POST)$
+    pattern-sinks:
+      - patterns:
+          - pattern: $CURSOR.execute(...)
+          - metavariable-pattern:
+              metavariable: $CURSOR
+              language: python
+              pattern: |
+                cursor
+    pattern-sanitizers:
+      - pattern: sqlalchemy.text(...)

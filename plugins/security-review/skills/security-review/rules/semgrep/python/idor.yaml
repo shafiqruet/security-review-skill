@@ -1,0 +1,60 @@
+rules:
+  - id: python.lang.security.audit.object-lookup-without-owner
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A request parameter selects the object and the query filters only on that
+      identifier. Add the owner check, or the object can be read across
+      tenants.
+    metadata:
+      id: SR-0005
+      version: 1.0.0
+      name: Object lookup without an ownership filter
+      severity: high
+      coverage_state: semi-automatic
+      cwe: [CWE-639]
+      owasp: [A01:2021, A01:2025]
+      owasp_edition: "2025"
+      asvs_objective: "Access control enforcement"
+      cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
+      languages: [python]
+      dialects: [semgrep-taint]
+      description: >
+        A route selects a record by an identifier taken from the request while
+        the query filters only on that identifier, so any authenticated user can
+        read another user's record.
+      data_flow:
+        sources: [request.view_args, request.args, request.json]
+        sinks: [session.get, objects.filter, Model.objects.get]
+        sanitizers: [current_user.id, principal.id]
+      remediation: >
+        Filter the query by the authenticated principal as well as the object
+        identifier, and return not-found rather than forbidden for objects the
+        caller does not own.
+      references:
+        - https://cwe.mitre.org/data/definitions/639.html
+        - https://owasp.org/API-Security/editions/2023/en/0xa8-broken-object-level-authorization/
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0005/python/vulnerable
+        safe: tests/fixtures/SR-0005/python/safe
+      tags: [security, authorization, idor]
+      not_detected:
+        - Ownership enforced one layer above the query
+        - Ownership enforced by a database row-level security policy
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.view_args[$KEY]
+              - pattern: $REQ.args.get(...)
+              - pattern: $REQ.json[...]
+          - metavariable-regex:
+              metavariable: $KEY
+              regex: ^[a-z_]*(_id|Id|ID)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $MODEL.objects.get(...)
+              - pattern: $MODEL.objects.filter(...)
+    pattern-sanitizers:
+      - pattern: current_user.id

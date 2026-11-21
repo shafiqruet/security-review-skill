@@ -1,0 +1,15 @@
+.git
+.gitignore
+.github
+.claude
+.claude-plugin
+.venv*/
+.sr-*
+.security-review
+dist
+dist*/
+build
+*.egg-info
+__pycache__
+*.py[cod]
+*.tmp

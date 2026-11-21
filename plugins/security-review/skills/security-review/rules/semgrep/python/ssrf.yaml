@@ -1,0 +1,58 @@
+rules:
+  - id: python.lang.security.audit.ssrf
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Request data controls an outbound URL. Validate the host against an
+      allowlist and block private address ranges.
+    metadata:
+      id: SR-0004
+      version: 1.0.0
+      name: SSRF from request-controlled outbound URL
+      severity: high
+      coverage_state: automatic
+      cwe: [CWE-918]
+      owasp: [A10:2021, A01:2025]
+      owasp_edition: "2025"
+      asvs_objective: "Server-side request forgery prevention"
+      cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:L/VA:N/SC:H/SI:N/SA:N"
+      languages: [python]
+      dialects: [semgrep-taint]
+      description: >
+        A value from an HTTP request controls the host of an outbound request,
+        which lets an attacker reach internal services and cloud metadata
+        endpoints.
+      data_flow:
+        sources: [request.args, request.form, request.json, request.values]
+        sinks: [requests.get, requests.post, urllib.request.urlopen, httpx.get]
+        sanitizers: [allowlist_check]
+      remediation: >
+        Resolve the host and reject private, loopback, and link-local ranges
+        before the request, and allowlist the permitted destinations.
+      references:
+        - https://cwe.mitre.org/data/definitions/918.html
+        - https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0004/python/vulnerable
+        safe: tests/fixtures/SR-0004/python/safe
+      tags: [security, ssrf, network]
+      not_detected:
+        - Outbound calls made by a library that hides the URL argument
+        - Second-order SSRF where the URL comes from stored data
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              $REQ.request.$SOURCE(...)
+          - metavariable-regex:
+              metavariable: $SOURCE
+              regex: ^(args|form|json|values|GET|POST)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.get(...)
+              - pattern: requests.post(...)
+              - pattern: urllib.request.urlopen(...)
+              - pattern: httpx.get(...)
+    pattern-sanitizers:
+      - pattern: validate_outbound_url(...)

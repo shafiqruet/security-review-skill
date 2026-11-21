@@ -1,0 +1,46 @@
+id: SR-0011
+version: 1.0.0
+name: Security group allows ingress on all interfaces
+severity: high
+coverage_state: automatic
+cwe:
+  - CWE-284
+owasp:
+  - A05:2021
+  - A02:2025
+owasp_edition: "2025"
+asvs_objective: "Infrastructure hardening"
+cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:N/SC:H/SI:L/SA:N"
+languages:
+  - terraform
+dialects:
+  - checkov-policy
+  - trivy-policy
+detection:
+  policy_id:
+    checkov: CKV_AWS_24
+    trivy: AVD-AWS-0107
+  description: >
+    A security group rule allows ingress from 0.0.0.0/0 on a port that should
+    not be publicly reachable.
+data_flow:
+  sources:
+    - aws_security_group.ingress
+  sinks: []
+  sanitizers: []
+remediation: >
+  Restrict the source ranges to the addresses that need the port, and place the
+  resource behind a load balancer or a private subnet.
+references:
+  - https://cwe.mitre.org/data/definitions/284.html
+  - https://docs.prismacloud.io/en/policy-reference
+test_fixtures:
+  vulnerable: tests/fixtures/SR-0011/terraform/vulnerable
+  safe: tests/fixtures/SR-0011/terraform/safe
+tags:
+  - security
+  - iac
+  - network
+not_detected:
+  - Resources fronted by a firewall appliance outside the repository
+  - Rules allowed by an organisation exception process

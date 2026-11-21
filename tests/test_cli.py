@@ -1,0 +1,145 @@
+"""CLI contract tests (§5.9): exit codes, JSON output, and error catalogue."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from security_review.cli import main
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def run_cli(*argv: str) -> tuple[int, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = main(list(argv))
+    return code, out.getvalue() + err.getvalue()
+
+
+class CliTests(unittest.TestCase):
+    def test_version_reports_the_rule_pack_digest(self) -> None:
+        code, output = run_cli("--json", "version")
+        self.assertEqual(code, 0)
+        payload = json.loads(output)
+        self.assertEqual(payload["skill"], "0.1.0")
+        self.assertEqual(payload["rules"], 12)
+        self.assertEqual(len(payload["rule_pack_digest"]), 64)
+
+    def test_languages_json_lists_tiers(self) -> None:
+        code, output = run_cli("languages", "--format", "json")
+        self.assertEqual(code, 0)
+        rows = json.loads(output)
+        python = next(row for row in rows if row["language"] == "python")
+        self.assertEqual(python["tier"], "A")
+        self.assertEqual(python["graduation"], [])
+
+    def test_rules_list_includes_every_rule(self) -> None:
+        code, output = run_cli("rules", "list")
+        self.assertEqual(code, 0)
+        self.assertIn("SR-0001", output)
+        self.assertIn("SR-0012", output)
+
+    def test_unknown_rule_exits_with_the_unknown_id_code(self) -> None:
+        code, output = run_cli("rules", "show", "SR-9999")
+        self.assertEqual(code, 9)
+        self.assertIn("unknown_rule", output)
+
+    def test_selftest_passes_without_scanner_binaries(self) -> None:
+        code, output = run_cli("selftest")
+        self.assertEqual(code, 0, output)
+
+    def test_unknown_mapping_exits_with_its_own_code(self) -> None:
+        code, output = run_cli("rules", "show")
+        self.assertEqual(code, 9)
+
+    def test_verify_reports_a_missing_manifest(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            code, output = run_cli("verify", directory)
+            self.assertEqual(code, 6)
+            self.assertIn("manifest not found", output)
+
+    def test_doctor_json_is_machine_readable(self) -> None:
+        code, output = run_cli("--json", "doctor", "--repo", str(ROOT))
+        payload = json.loads(output)
+        self.assertIn("ready", payload)
+        self.assertIn("checks", payload)
+        self.assertIn(code, (0, 3))
+
+    def test_demo_replays_the_bundled_recorded_run(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            code, output = run_cli("demo", "--output-dir", directory)
+            self.assertEqual(code, 1)
+            self.assertIn("demo: 4 finding(s)", output)
+            self.assertTrue((Path(directory) / "report.json").is_file())
+            self.assertTrue((Path(directory) / "manifest.json").is_file())
+
+    def test_evidence_reports_exact_citations(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            run_cli("demo", "--output-dir", directory)
+            code, output = run_cli("evidence", directory)
+            self.assertEqual(code, 0)
+            self.assertIn("4/4 citation(s) exact", output)
+
+    def test_evidence_fails_when_a_citation_is_stale(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            run_cli("demo", "--output-dir", directory)
+            report_path = Path(directory) / "report.json"
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            report["findings"][0]["location"]["line_start"] = 9999
+            report["findings"][0]["evidence"]["citations"] = []
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            code, output = run_cli("evidence", directory)
+            self.assertEqual(code, 6)
+            self.assertIn("do not trust this report", output)
+
+    def test_clean_requires_confirmation_before_pruning_everything(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            code, output = run_cli(
+                "clean", "--output-dir", directory, "--older-than", "0"
+            )
+            self.assertEqual(code, 2)
+            self.assertIn("confirmation_required", output)
+
+    def test_suppress_list_is_json_capable(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            code, output = run_cli(
+                "--json",
+                "suppress",
+                "list",
+                "--repo",
+                str(Path(directory)),
+            )
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(output), [])
+
+    def test_baseline_init_without_a_report_fails_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            code, output = run_cli(
+                "baseline",
+                "init",
+                "--repo",
+                str(ROOT),
+                "--output",
+                str(Path(directory) / "baseline.json"),
+            )
+            self.assertIn(code, (2, 5))
+            self.assertIn("findings_missing", output)
+
+    def test_config_typo_fails_with_the_config_exit_code(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            config = Path(directory) / "config.yaml"
+            config.write_text("version: '0.1.0'\nscannerz: {}\n", encoding="utf-8")
+            code, output = run_cli(
+                "scan", "--repo", str(ROOT), "--config", str(config), "--output-dir", directory
+            )
+            self.assertEqual(code, 2)
+            self.assertIn("config_invalid", output)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+dist*/
+.venv*/
+venv/
+
+# Build-time generated package data
+src/security_review/_skill/
+src/security_review/_fixtures/
+
+# Review artefacts
+.security-review/
+.security-review-demo/
+.sr-*/
+*.tmp
+
+# Local agent/operator skills (not part of the deliverable)
+.claude/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

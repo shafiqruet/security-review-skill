@@ -1,0 +1,21 @@
+# Suppressions are accepted risks with an owner, a reason, and an expiry.
+#
+# Place this file where `suppressions.file` points (default
+# .security-review-ignore.yaml at the repository root) and list it in review.
+# `sr suppress add` writes an entry with validation; `sr suppress list` flags
+# expired entries. A reason shorter than 20 characters, a missing owner, an
+# expiry in the past, and an expiry beyond `suppressions.max_expiry_days` are
+# all rejected — an anonymous, permanent suppression is indistinguishable from
+# a finding nobody looked at.
+version: "1"
+suppressions:
+  - rule_id: SR-0001
+    path: services/api/legacy/*.py
+    reason: "Parameterised query migration lands next sprint; the gateway validates order_by today."
+    owner: appsec
+    expires: 2026-03-31
+  - rule_id: SR-0012
+    path: services/reporting/requirements.txt
+    reason: "The advisory affects a renderer that this service does not import; revisit on the next major upgrade."
+    owner: platform
+    expires: 2026-06-30

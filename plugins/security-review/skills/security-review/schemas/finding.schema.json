@@ -1,0 +1,616 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://security-review.local/schemas/finding.schema.json",
+  "title": "SecurityReviewFinding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "finding_id",
+    "rule_id",
+    "category",
+    "title",
+    "severity",
+    "confidence",
+    "cwe",
+    "owasp",
+    "asvs",
+    "mapping_verified",
+    "cvss",
+    "location",
+    "data_flow_path",
+    "evidence",
+    "impact",
+    "exploitability",
+    "poc",
+    "remediation",
+    "detected_by",
+    "created_at",
+    "fingerprint",
+    "state",
+    "language",
+    "tier",
+    "mode",
+    "target_id",
+    "priority"
+  ],
+  "properties": {
+    "finding_id": {
+      "type": "string",
+      "pattern": "^SR-F-[0-9]{4}$"
+    },
+    "rule_id": {
+      "type": "string",
+      "pattern": "^SR-[0-9]{4}$"
+    },
+    "category": {
+      "type": "string",
+      "pattern": "^MAP-[0-9]{3}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 160
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "cwe": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^CWE-[0-9]{1,4}$"
+      }
+    },
+    "owasp": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^A(0[1-9]|10):202[15]$"
+      }
+    },
+    "owasp_edition": {
+      "enum": [
+        "2021",
+        "2025"
+      ]
+    },
+    "asvs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "llm_top10": {
+      "type": "array",
+      "description": "OWASP LLM Top 10 categories that apply, present only for a repository that calls or embeds a model (\u00a73.5).",
+      "items": {
+        "type": "string"
+      }
+    },
+    "agentic_skills_top10": {
+      "type": "array",
+      "description": "OWASP Agentic Skills Top 10 categories that apply, present only for a repository that ships an agent skill (\u00a73.5).",
+      "items": {
+        "type": "string"
+      }
+    },
+    "mapping_verified": {
+      "type": "boolean",
+      "description": "False when any mapping identifier in this finding is unconfirmed against the pinned catalogues."
+    },
+    "cvss": {
+      "$ref": "#/$defs/cvss"
+    },
+    "location": {
+      "$ref": "#/$defs/location"
+    },
+    "data_flow_path": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/data_flow_step"
+      }
+    },
+    "evidence": {
+      "$ref": "#/$defs/evidence"
+    },
+    "impact": {
+      "type": "string",
+      "minLength": 20,
+      "description": "Business consequence in plain language, describing what an attacker gains."
+    },
+    "exploitability": {
+      "$ref": "#/$defs/exploitability"
+    },
+    "poc": {
+      "$ref": "#/$defs/poc"
+    },
+    "remediation": {
+      "$ref": "#/$defs/remediation"
+    },
+    "detected_by": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "semgrep",
+          "codeql",
+          "gitleaks",
+          "trufflehog",
+          "grype",
+          "osv-scanner",
+          "checkov",
+          "trivy",
+          "kics",
+          "bandit",
+          "gosec",
+          "eslint-security",
+          "pip-audit",
+          "npm-audit",
+          "govulncheck",
+          "bearer",
+          "ast-grep",
+          "slicer",
+          "llm"
+        ]
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "state": {
+      "enum": [
+        "new",
+        "existing",
+        "fixed",
+        "unknown"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tier": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    "mode": {
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "target_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "priority": {
+      "$ref": "#/$defs/priority"
+    },
+    "divergences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "values"
+        ],
+        "properties": {
+          "field": {
+            "enum": [
+              "severity",
+              "cwe",
+              "line_range",
+              "fingerprint"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source",
+                "value"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            }
+          },
+          "human_note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "cvss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vector",
+        "score",
+        "version",
+        "v3_1"
+      ],
+      "properties": {
+        "version": {
+          "const": "4.0"
+        },
+        "vector": {
+          "type": "string",
+          "pattern": "^CVSS:4\\.0/"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "v3_1": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vector",
+            "score"
+          ],
+          "properties": {
+            "vector": {
+              "type": "string",
+              "pattern": "^CVSS:3\\.1/"
+            },
+            "score": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 10.0
+            }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "description": "The metric values the model proposed and the script scored.",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line_start",
+        "line_end",
+        "snippet",
+        "commit_sha"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line_start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "line_end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "snippet": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "commit_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([0-9a-f]{7,40})?$"
+        }
+      }
+    },
+    "data_flow_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line",
+        "label",
+        "code"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "label": {
+          "enum": [
+            "source",
+            "propagation",
+            "sanitizer",
+            "sink"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "citations",
+        "refutation",
+        "corroborators"
+      ],
+      "properties": {
+        "tier": {
+          "enum": [
+            "code_evidenced",
+            "tool_corroborated",
+            "exploit_confirmed"
+          ]
+        },
+        "citations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "line",
+              "quote"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "quote": {
+                "type": "string",
+                "maxLength": 400
+              }
+            }
+          }
+        },
+        "refutation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "note"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "survived",
+                "weakened",
+                "refuted"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 600
+            }
+          }
+        },
+        "corroborators": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "exploitability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reachable",
+        "reachable_from",
+        "preconditions"
+      ],
+      "properties": {
+        "reachable": {
+          "enum": [
+            "public",
+            "authenticated",
+            "internal",
+            "unreachable",
+            "unknown"
+          ]
+        },
+        "reachable_from": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Qualifying name of the entry point that reaches the sink."
+          }
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "poc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exists",
+        "kind",
+        "path"
+      ],
+      "properties": {
+        "exists": {
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "none",
+            "request",
+            "script",
+            "harness",
+            "command"
+          ]
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "code_snippet",
+        "patch_path",
+        "references",
+        "blocked_reason"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 20
+        },
+        "code_snippet": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "patch_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Path to a unified diff validated with git apply --check, or null when none exists."
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blocked_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Set when a fix needs a design decision; states the decision to be made."
+        }
+      }
+    },
+    "priority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "score",
+        "rank",
+        "queue",
+        "multipliers"
+      ],
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "queue": {
+          "enum": [
+            "do_now",
+            "do_next",
+            "plan",
+            "backlog"
+          ]
+        },
+        "multipliers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "asset",
+            "data",
+            "exposure"
+          ],
+          "properties": {
+            "asset": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2.0
+            },
+            "data": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2.0
+            },
+            "exposure": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+rules:
+  - id: generic.crypto.weak-primitive
+    languages: [python, javascript, typescript, go, java, ruby, php, csharp]
+    severity: WARNING
+    message: >-
+      A weak cryptographic primitive is used for protection. Use a modern
+      algorithm with a reviewed library.
+    metadata:
+      id: SR-0010
+      version: 1.2.0
+      name: Weak cryptographic primitive
+      severity: medium
+      coverage_state: automatic
+      cwe: [CWE-327, CWE-916]
+      owasp: [A02:2021, A04:2025]
+      owasp_edition: "2025"
+      asvs_objective: "Cryptographic practices"
+      cvss_vector: "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+      languages: [python, javascript, typescript, go, java, ruby, php, csharp]
+      dialects: [semgrep-search]
+      description: >
+        A broken or unsuitable hash or cipher is used where a collision-resistant
+        or modern algorithm is required.
+      data_flow:
+        sources: []
+        sinks: []
+        sanitizers: []
+      remediation: >
+        Use SHA-256 or better for hashing, Argon2id or scrypt for password
+        storage, and AES-GCM or ChaCha20-Poly1305 for encryption.
+      references:
+        - https://cwe.mitre.org/data/definitions/327.html
+        - https://cwe.mitre.org/data/definitions/916.html
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0010/python/vulnerable
+        safe: tests/fixtures/SR-0010/python/safe
+      tags: [security, cryptography]
+      not_detected:
+        - Checksums used for non-security purposes
+        - Weak primitives selected by configuration rather than by code
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5(...)
+          - pattern: hashlib.sha1(...)
+          - pattern: hashlib.new("md5", ...)
+          - pattern: crypto.createHash("md5")
+          - pattern: crypto.createHash("sha1")
+          - pattern: hashlib.pbkdf2_hmac("md5", ...)
+          - pattern: hashlib.pbkdf2_hmac("sha1", ...)

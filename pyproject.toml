@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "security-review-skill"
+version = "0.1.0"
+description = "Orchestrated, evidence-bound security review of a codebase"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Application Security Engineering" }]
+keywords = ["security", "sast", "code-review", "sarif", "owasp"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Topic :: Security",
+  "Typing :: Typed",
+]
+dependencies = ["PyYAML>=6.0"]
+
+[project.urls]
+Homepage = "https://github.com/shafiqruet/security-review-skill"
+Documentation = "https://github.com/shafiqruet/security-review-skill/blob/main/docs/quickstart.md"
+Issues = "https://github.com/shafiqruet/security-review-skill/issues"
+Changelog = "https://github.com/shafiqruet/security-review-skill/blob/main/CHANGELOG.md"
+Security = "https://github.com/shafiqruet/security-review-skill/blob/main/SECURITY.md"
+
+[project.optional-dependencies]
+# The cvss package implements CVSS v4.0 exactly as FIRST specifies it. Without
+# it the CLI computes the v3.1 companion exactly and labels the primary score as
+# a v3.1-derived fallback (§8.1 allows either an official library or a validated
+# port; this project never invents a v4.0 number).
+cvss = ["cvss>=3.4"]
+
+[project.scripts]
+sr = "security_review.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+# Data directories under the package (the bundled skill and fixtures) are not
+# importable packages; keep discovery to real packages and ship the rest as
+# package data.
+namespaces = false
+
+[tool.setuptools.package-data]
+# The bundled skill and the rule fixtures are data, not importable modules.
+# Naming them explicitly keeps every file (including the helper scripts) in the
+# wheel even though they live outside any Python package.
+security_review = ["py.typed", "_skill/**/*", "_fixtures/**/*"]

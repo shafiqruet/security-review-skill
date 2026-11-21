@@ -1,0 +1,579 @@
+{
+  "schema_version": "1.0",
+  "run": {
+    "run_id": "892f162723ae9cde",
+    "started_at": "2026-11-20T18:20:35Z",
+    "finished_at": "2026-11-20T18:20:35Z",
+    "operator": "shafiqul",
+    "repo": {
+      "root": "/home/shafiqul/own_project/security-review-skill/tests/fixtures/repos/vulnerable-service",
+      "vcs": "none",
+      "commit_sha": null,
+      "dirty": false,
+      "baseline_ref": null
+    },
+    "mode": 1,
+    "config_hash": "77234de7571aae9834833d8e86a32c8d4ce547ef0c242401fc4b6f6a24ef70f3",
+    "rule_pack_digest": "35576e12c404db475f7ea0efa960d4399319fd2fa49e4661f572e307272d6262",
+    "scanner_lock_digest": "79d1d4c13f3b32abe354db8b578dc5f5136de8e1049cf494017fd1c0fdf57ccf",
+    "prompt_template_versions": {},
+    "model": {
+      "provider": "none",
+      "model": "none",
+      "temperature": 0.0,
+      "snapshot_id": null
+    },
+    "detected_languages": [
+      {
+        "language": "python",
+        "tier": "A",
+        "overridden": false,
+        "files": 3,
+        "loc": 17,
+        "tools": [
+          "semgrep-taint",
+          "secrets",
+          "sca",
+          "iac"
+        ]
+      }
+    ],
+    "counters": {
+      "scanner_findings": 5,
+      "findings": 4,
+      "rejected": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "truncated": false
+    }
+  },
+  "verdict": {
+    "headline": "2 critical and 2 high findings were reproduced from evidence read in this run; the top one is listed first.",
+    "top_risk": "SR-F-0001 \u00b7 OS command injection from request data at app.py:17",
+    "next_action": "Fix SR-F-0001 (critical) first: Replace the shell call with an argument array and no shell interpretation, and validate the argument against an allowlist.",
+    "limitations": [
+      "Absence of findings is evidence of coverage, not proof that the codebase is free of weaknesses.",
+      "The CVSS v4.0 lookup table is unavailable in this environment; the primary score is the exact v3.1 score of the derived vector, and cvss.metrics.score_source records the substitution."
+    ],
+    "asserts_secure": false
+  },
+  "summary": {
+    "total": 1,
+    "by_severity": {
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "by_state": {
+      "new": 4,
+      "existing": 0,
+      "fixed": 0,
+      "unknown": 0
+    },
+    "by_language": {
+      "python": 4
+    },
+    "llm_only_count": 0,
+    "needs_validator_count": 2,
+    "suppressed_count": 0
+  },
+  "coverage": {
+    "files_total": 3,
+    "files_analyzed": 3,
+    "loc_analyzed": 17,
+    "entrypoints": [
+      "app.py"
+    ],
+    "rules_run": [
+      "SR-0001",
+      "SR-0002",
+      "SR-0003",
+      "SR-0004",
+      "SR-0005",
+      "SR-0006",
+      "SR-0007",
+      "SR-0008",
+      "SR-0009",
+      "SR-0010",
+      "SR-0011",
+      "SR-0012"
+    ],
+    "analyzers_applied": [
+      "gitleaks",
+      "grype",
+      "osv-scanner",
+      "semgrep"
+    ],
+    "analyzers_skipped": [],
+    "excluded": []
+  },
+  "findings": [
+    {
+      "finding_id": "SR-F-0001",
+      "rule_id": "SR-0002",
+      "category": "MAP-002",
+      "title": "OS command injection from request data",
+      "severity": "critical",
+      "confidence": 0.76,
+      "cwe": [
+        "CWE-78"
+      ],
+      "owasp": [
+        "A03:2021"
+      ],
+      "owasp_edition": "2025",
+      "asvs": [
+        "Input validation and injection prevention"
+      ],
+      "mapping_verified": false,
+      "cvss": {
+        "version": "4.0",
+        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 9.8,
+        "v3_1": {
+          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:X",
+          "score": 9.8
+        },
+        "metrics": {
+          "AV": "N",
+          "AC": "L",
+          "AT": "N",
+          "PR": "N",
+          "UI": "N",
+          "VC": "H",
+          "VI": "H",
+          "VA": "H",
+          "SC": "N",
+          "SI": "N",
+          "SA": "N",
+          "score_source": "cvss_v3_1_fallback"
+        }
+      },
+      "location": {
+        "file": "app.py",
+        "line_start": 17,
+        "line_end": 17,
+        "snippet": "@app.route(\"/ping\")",
+        "commit_sha": null
+      },
+      "data_flow_path": [
+        {
+          "file": "app.py",
+          "line": 17,
+          "label": "sink",
+          "code": "@app.route(\"/ping\")"
+        }
+      ],
+      "evidence": {
+        "tier": "tool_corroborated",
+        "citations": [
+          {
+            "file": "app.py",
+            "line": 17,
+            "quote": "@app.route(\"/ping\")"
+          }
+        ],
+        "refutation": {
+          "status": "survived",
+          "note": "no mechanical refutation found"
+        },
+        "corroborators": []
+      },
+      "impact": "OS command injection can be exercised through os command injection from request data, giving an attacker the effect described by CWE-78.",
+      "exploitability": {
+        "reachable": "public",
+        "reachable_from": [
+          "app.py"
+        ],
+        "preconditions": []
+      },
+      "poc": {
+        "exists": false,
+        "kind": "none",
+        "path": null
+      },
+      "remediation": {
+        "summary": "Replace the shell call with an argument array and no shell interpretation, and validate the argument against an allowlist.",
+        "code_snippet": "Replace the shell call with an argument array and no shell interpretation, and validate the argument against an allowlist.",
+        "patch_path": null,
+        "references": [
+          "https://cwe.mitre.org/data/definitions/78.html",
+          "https://owasp.org/www-community/attacks/command_injection"
+        ],
+        "blocked_reason": null
+      },
+      "detected_by": [
+        "semgrep"
+      ],
+      "created_at": "2026-11-20T18:20:35Z",
+      "fingerprint": "19369b0d90ad1bbe7f21120e8fea5d47aac891d8f8e5e2d9726a19016ad3e46a",
+      "state": "new",
+      "language": "python",
+      "tier": "A",
+      "mode": 1,
+      "target_id": "repo",
+      "priority": {
+        "score": 10.0,
+        "rank": 1,
+        "queue": "do_now",
+        "multipliers": {
+          "asset": 1.0,
+          "data": 1.0,
+          "exposure": 1.25
+        }
+      }
+    }
+  ],
+  "remediation_plan": {
+    "queues": [
+      {
+        "queue": "do_now",
+        "finding_ids": [
+          "SR-F-0001",
+          "SR-F-0003"
+        ],
+        "effort": "small"
+      },
+      {
+        "queue": "do_next",
+        "finding_ids": [],
+        "effort": "medium"
+      },
+      {
+        "queue": "plan",
+        "finding_ids": [],
+        "effort": "medium"
+      },
+      {
+        "queue": "backlog",
+        "finding_ids": [
+          "SR-F-0002",
+          "SR-F-0004"
+        ],
+        "effort": "large"
+      }
+    ]
+  },
+  "improvements": [
+    {
+      "id": "SR-IMP-001",
+      "title": "Remove the sql/orm injection class from the codebase",
+      "strategy": "eliminate",
+      "weakness_classes": [
+        "MAP-001"
+      ],
+      "discharges": 1,
+      "impact": "Removing the sql/orm injection class closes 1 finding(s) and the pattern that produced them.",
+      "effort": "small",
+      "cwe": [
+        "CWE-89"
+      ],
+      "owasp": [
+        "A03:2021"
+      ],
+      "owasp_edition": "2021",
+      "mapping_verified": false
+    },
+    {
+      "id": "SR-IMP-002",
+      "title": "Remove the os command injection class from the codebase",
+      "strategy": "eliminate",
+      "weakness_classes": [
+        "MAP-002"
+      ],
+      "discharges": 1,
+      "impact": "Removing the os command injection class closes 1 finding(s) and the pattern that produced them.",
+      "effort": "small",
+      "cwe": [
+        "CWE-78"
+      ],
+      "owasp": [
+        "A03:2021"
+      ],
+      "owasp_edition": "2021",
+      "mapping_verified": false
+    },
+    {
+      "id": "SR-IMP-003",
+      "title": "Remove the hardcoded credential class from the codebase",
+      "strategy": "centralise",
+      "weakness_classes": [
+        "MAP-008"
+      ],
+      "discharges": 1,
+      "impact": "Removing the hardcoded credential class closes 1 finding(s) and the pattern that produced them.",
+      "effort": "small",
+      "cwe": [
+        "CWE-798"
+      ],
+      "owasp": [
+        "A07:2021"
+      ],
+      "owasp_edition": "2021",
+      "mapping_verified": false
+    },
+    {
+      "id": "SR-IMP-004",
+      "title": "Remove the vulnerable dependency class from the codebase",
+      "strategy": "fix_instances",
+      "weakness_classes": [
+        "MAP-017"
+      ],
+      "discharges": 1,
+      "impact": "Removing the vulnerable dependency class closes 1 finding(s) and the pattern that produced them.",
+      "effort": "small",
+      "cwe": [
+        "CWE-1395"
+      ],
+      "owasp": [
+        "A06:2021"
+      ],
+      "owasp_edition": "2021",
+      "mapping_verified": false
+    }
+  ],
+  "control_coverage": [
+    {
+      "control": "CWE-89",
+      "standard": "cwe",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A03:2021",
+      "standard": "owasp-top10",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "Input validation and injection prevention",
+      "standard": "asvs",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "6.2.4",
+      "standard": "pci-dss",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "6.3.2",
+      "standard": "pci-dss",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CC7.1",
+      "standard": "soc2",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CC8.1",
+      "standard": "soc2",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A.8.28",
+      "standard": "iso27001",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A.8.26",
+      "standard": "iso27001",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CWE-78",
+      "standard": "cwe",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A03:2021",
+      "standard": "owasp-top10",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "Input validation and injection prevention",
+      "standard": "asvs",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "6.2.4",
+      "standard": "pci-dss",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CC7.1",
+      "standard": "soc2",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CC8.1",
+      "standard": "soc2",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A.8.28",
+      "standard": "iso27001",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CWE-798",
+      "standard": "cwe",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A07:2021",
+      "standard": "owasp-top10",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "Credential storage and secrets management",
+      "standard": "asvs",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "8.3.6",
+      "standard": "pci-dss",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "3.5.1",
+      "standard": "pci-dss",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CC6.1",
+      "standard": "soc2",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CC6.7",
+      "standard": "soc2",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A.8.24",
+      "standard": "iso27001",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A.8.28",
+      "standard": "iso27001",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CWE-1395",
+      "standard": "cwe",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A06:2021",
+      "standard": "owasp-top10",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "Component inventory and patching",
+      "standard": "asvs",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "6.3.2",
+      "standard": "pci-dss",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "11.3.1",
+      "standard": "pci-dss",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CC7.1",
+      "standard": "soc2",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "CC7.2",
+      "standard": "soc2",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    },
+    {
+      "control": "A.8.8",
+      "standard": "iso27001",
+      "state": "not_assessed",
+      "finding_ids": [],
+      "verified": false
+    }
+  ],
+  "suppressions": [],
+  "errors": [],
+  "attestation": {
+    "manifest_sha256": "fa1e060c283c05558c8f286052abf321fdf3a726e7e8e912e989fb96a17d770d",
+    "signature_alg": "ed25519",
+    "key_id": "unsigned",
+    "signature": ""
+  }
+}

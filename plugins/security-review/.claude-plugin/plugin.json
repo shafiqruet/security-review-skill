@@ -1,0 +1,10 @@
+{
+  "name": "security-review",
+  "version": "0.1.0",
+  "description": "Orchestrated, evidence-bound security review of a codebase.",
+  "author": {
+    "name": "Application Security Engineering"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/shafiqruet/security-review-skill"
+}

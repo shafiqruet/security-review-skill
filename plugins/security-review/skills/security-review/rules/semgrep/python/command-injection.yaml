@@ -1,0 +1,57 @@
+rules:
+  - id: python.lang.security.audit.command-injection
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Request data reaches a shell command. Use an argument array without a
+      shell, and validate every argument.
+    metadata:
+      id: SR-0002
+      version: 1.1.0
+      name: OS command injection from request data
+      severity: critical
+      coverage_state: automatic
+      cwe: [CWE-78]
+      owasp: [A03:2021, A05:2025]
+      owasp_edition: "2025"
+      asvs_objective: "Injection prevention"
+      cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+      languages: [python]
+      dialects: [semgrep-taint]
+      description: >
+        A value that originates in an HTTP request reaches a shell invocation,
+        so an attacker controls the executed command.
+      data_flow:
+        sources: [request.args, request.form, request.json, request.values]
+        sinks: [os.system, subprocess.run, subprocess.call, subprocess.Popen]
+        sanitizers: [shlex.quote]
+      remediation: >
+        Replace the shell call with an argument array and no shell
+        interpretation, and validate the argument against an allowlist.
+      references:
+        - https://cwe.mitre.org/data/definitions/78.html
+        - https://owasp.org/www-community/attacks/command_injection
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0002/python/vulnerable
+        safe: tests/fixtures/SR-0002/python/safe
+      tags: [security, injection, os]
+      not_detected:
+        - Commands assembled in a shell script invoked by the application
+        - Injection through an argument that is not attacker controlled
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              $REQ.request.$SOURCE(...)
+          - metavariable-regex:
+              metavariable: $SOURCE
+              regex: ^(args|form|json|values|GET|POST)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: os.system(...)
+              - pattern: subprocess.run(...)
+              - pattern: subprocess.call(...)
+              - pattern: subprocess.Popen(...)
+    pattern-sanitizers:
+      - pattern: shlex.quote(...)

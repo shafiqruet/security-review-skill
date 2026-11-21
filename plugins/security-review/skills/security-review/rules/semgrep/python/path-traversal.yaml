@@ -1,0 +1,58 @@
+rules:
+  - id: python.lang.security.audit.path-traversal
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Request data builds a filesystem path. Resolve it and confirm it stays
+      inside the permitted directory.
+    metadata:
+      id: SR-0009
+      version: 1.1.0
+      name: Path traversal from request-controlled path segment
+      severity: high
+      coverage_state: automatic
+      cwe: [CWE-22]
+      owasp: [A01:2021, A01:2025]
+      owasp_edition: "2025"
+      asvs_objective: "File and resource handling"
+      cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N"
+      languages: [python]
+      dialects: [semgrep-taint]
+      description: >
+        A request value becomes part of a filesystem path without being
+        resolved and constrained to a base directory, so traversal sequences
+        escape the intended directory.
+      data_flow:
+        sources: [request.args, request.form, request.view_args]
+        sinks: [open, os.remove, os.listdir, shutil.copy]
+        sanitizers: [secure_path]
+      remediation: >
+        Join the value to a fixed base directory, resolve the result, and
+        verify that the resolved path is inside the base directory before use.
+      references:
+        - https://cwe.mitre.org/data/definitions/22.html
+        - https://owasp.org/www-community/attacks/Path_Traversal
+      test_fixtures:
+        vulnerable: tests/fixtures/SR-0009/python/vulnerable
+        safe: tests/fixtures/SR-0009/python/safe
+      tags: [security, path, filesystem]
+      not_detected:
+        - Traversal through a path segment assembled in another module
+        - Symbolic links inside the permitted directory
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              $REQ.request.$SOURCE(...)
+          - metavariable-regex:
+              metavariable: $SOURCE
+              regex: ^(args|form|values|GET|POST)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open(...)
+              - pattern: os.remove(...)
+              - pattern: os.listdir(...)
+              - pattern: shutil.copy(...)
+    pattern-sanitizers:
+      - pattern: secure_path(...)
