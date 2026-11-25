@@ -881,6 +881,14 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         _echo("interrupted")
         return int(ExitCode.PIPELINE_ERROR)
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        # §10.7 keeps the catalogue closed: an out-of-domain error still exits
+        # as one clean pipeline line, never a traceback that leaks paths.
+        _echo(f"pipeline_error: {error}")
+        return int(ExitCode.PIPELINE_ERROR)
+    except Exception as error:  # noqa: BLE001 - last line of the catalogue
+        _echo(f"pipeline_error: unexpected {type(error).__name__}: {error}")
+        return int(ExitCode.PIPELINE_ERROR)
 
 
 if __name__ == "__main__":

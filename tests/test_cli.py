@@ -95,6 +95,23 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 5)
         self.assertIn("revocation_list_missing", output)
 
+    def test_an_os_error_exits_one_clean_line_not_a_traceback(self) -> None:
+        # §10.7 keeps the error catalogue closed: a failure outside it still
+        # prints one pipeline line and exits 5 — never a traceback.
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            blocker = Path(directory) / "not-a-directory"
+            blocker.write_text("x", encoding="utf-8")
+            code, output = run_cli(
+                "benchmark",
+                "--corpus",
+                str(ROOT / "tests" / "corpora" / "fixture-corpus.json"),
+                "--output",
+                str(blocker / "benchmark.json"),
+            )
+        self.assertEqual(code, 5)
+        self.assertIn("pipeline_error:", output)
+        self.assertNotIn("Traceback", output)
+
     def test_doctor_json_is_machine_readable(self) -> None:
         code, output = run_cli("--json", "doctor", "--repo", str(ROOT))
         payload = json.loads(output)

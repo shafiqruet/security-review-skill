@@ -47,6 +47,9 @@ CVSS change is cross-checked against the official FIRST `cvss` library.
   (`ghs_/ghu_/ghr_`), GitLab `glpat-`, and npm tokens.
 - Every artefact is schema-validated *before* it is written: a contract
   failure can no longer leave a consumable report with no manifest.
+- `main()` catches out-of-domain failures (OSError, malformed JSON, unexpected
+  exceptions): §10.7's error catalogue stays closed — one `pipeline_error:`
+  line and exit 5, never a traceback.
 - The HTML report escapes every interpolated field (including numbers, since
   `sr report --from` re-renders third-party JSON) and ships a
   `default-src 'none'` Content-Security-Policy.
@@ -70,6 +73,13 @@ CVSS change is cross-checked against the official FIRST `cvss` library.
   (`REVOKED_DIGEST`) instead of the generic verification-failure code.
 - Baseline integrity: `baseline.json`'s recorded digest is verified on load;
   a tampered fingerprint set is refused with `baseline_digest_mismatch`.
+- Offline plugin-bundle gate (`tests/test_pack.py::PluginBundleTests`): the
+  §5.1/§5.8 one-string rule (skill directory == frontmatter `name` ==
+  `plugin.json` == marketplace entry), the documented frontmatter field set
+  with the 1,024-character description limit and string-only metadata, the
+  500-line body budget, manifest completeness and version consistency, and
+  the shipped refuter/validator subagents — all without a network call.
+  CI runs the real `claude plugin validate` on top.
 
 ## [0.1.0] — 2026-11-20
 

@@ -155,5 +155,86 @@ class MappingTests(unittest.TestCase):
             self.assertEqual(len(loaded), len(rows))
 
 
+class PluginBundleTests(unittest.TestCase):
+    """§5.1/§5.8: skill directory, frontmatter, plugin, and marketplace carry
+    one checked name. CI runs `claude plugin validate` with network access;
+    these assertions make the same promises offline."""
+
+    SKILL_DIR = ROOT / "plugins" / "security-review" / "skills" / "security-review"
+    PLUGIN_MANIFEST = ROOT / "plugins" / "security-review" / ".claude-plugin" / "plugin.json"
+    MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
+
+    @staticmethod
+    def _json(path: Path) -> dict:
+        import json
+
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    @classmethod
+    def _frontmatter(cls) -> dict:
+        lines = (cls.SKILL_DIR / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        if lines[0] != "---":
+            raise AssertionError("SKILL.md must open with a frontmatter fence")
+        closing = lines[1:].index("---") + 1
+        return yaml.safe_load("\n".join(lines[1:closing]))
+
+    def test_the_name_is_one_string_everywhere(self) -> None:
+        # §5.1: directory name, frontmatter name, and marketplace entry are
+        # one string checked by the validator.
+        plugin = self._json(self.PLUGIN_MANIFEST)
+        marketplace = self._json(self.MARKETPLACE)
+        entry = marketplace["plugins"][0]
+        frontmatter = self._frontmatter()
+        self.assertEqual(self.SKILL_DIR.name, frontmatter["name"])
+        self.assertEqual(plugin["name"], entry["name"])
+        self.assertEqual(frontmatter["name"], plugin["name"])
+        source = Path(entry["source"].removeprefix("./"))
+        self.assertTrue((ROOT / source / ".claude-plugin" / "plugin.json").is_file())
+        self.assertEqual(source.name, plugin["name"])
+
+    def test_the_frontmatter_matches_the_documented_field_set(self) -> None:
+        # §5.1: documented fields only, description within 1024 characters,
+        # metadata strictly string-to-string, allowed-tools a single
+        # space-separated string.
+        frontmatter = self._frontmatter()
+        allowed = {
+            "name", "description", "license", "compatibility",
+            "allowed-tools", "metadata",
+        }
+        self.assertLessEqual(set(frontmatter), allowed)
+        for required in allowed:
+            self.assertIn(required, frontmatter)
+        self.assertLessEqual(len(frontmatter["description"]), 1024)
+        self.assertIsInstance(frontmatter["allowed-tools"], str)
+        self.assertNotIn("\n", frontmatter["allowed-tools"])
+        metadata = frontmatter["metadata"]
+        self.assertTrue(all(isinstance(key, str) and isinstance(value, str)
+                            for key, value in metadata.items()))
+
+    def test_the_body_stays_inside_the_500_line_budget(self) -> None:
+        # §5.1: the recommended body ceiling for a shipped skill.
+        lines = (self.SKILL_DIR / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        closing = lines[1:].index("---") + 1
+        body = lines[closing + 1:]
+        self.assertLessEqual(len(body), 500)
+
+    def test_the_manifests_are_complete_and_version_consistent(self) -> None:
+        plugin = self._json(self.PLUGIN_MANIFEST)
+        marketplace = self._json(self.MARKETPLACE)
+        for field in ("name", "version", "description", "license"):
+            self.assertIn(field, plugin)
+        self.assertTrue(marketplace["plugins"])
+        self.assertIn("owner", marketplace)
+        frontmatter = self._frontmatter()
+        self.assertEqual(frontmatter["metadata"]["version"], plugin["version"])
+        self.assertRegex(plugin["version"], r"^\d+\.\d+\.\d+$")
+
+    def test_the_isolated_subagents_ship(self) -> None:
+        # §4.6: the refutation pass runs out-of-context as its own agent.
+        agents = ROOT / "plugins" / "security-review" / "agents"
+        self.assertTrue((agents / "refuter.md").is_file())
+        self.assertTrue((agents / "validator.md").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
