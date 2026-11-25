@@ -1,0 +1,15 @@
+[
+  {
+    "RuleID": "generic-api-key",
+    "Description": "Generic API key",
+    "StartLine": 1,
+    "EndLine": 1,
+    "File": "config.py",
+    "Secret": "s3cr3t-pa55word-prod",
+    "Match": "DATABASE_PASSWORD = \"s3cr3t-pa55word-prod\"",
+    "Entropy": 3.81,
+    "Commit": "",
+    "Author": "",
+    "Date": ""
+  }
+]

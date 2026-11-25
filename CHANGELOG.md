@@ -50,9 +50,21 @@ CVSS change is cross-checked against the official FIRST `cvss` library.
 - The HTML report escapes every interpolated field (including numbers, since
   `sr report --from` re-renders third-party JSON) and ships a
   `default-src 'none'` Content-Security-Policy.
+- The SARIF export records the pipeline gate's exit code in
+  `invocations[0].exitCode` (§9.4, §12.4), for both `sr scan` and a rebuilt
+  `sr report`.
 
 ### Added
 
+- `sr benchmark --corpus <dir|file> [--from <dir>]`: the §12.10 harness. It
+  runs the pipeline over every labelled repo of a corpus, matches findings to
+  labels with a ±2-line tolerance, and writes a §10.4 baseline record
+  (precision/recall per band and language, corpus commit, rule-pack and
+  scanner-lock digests, prompt-template versions). A corpus without a git
+  commit is refused — §12.10 discards such results. Ships with the fixture
+  corpus (`tests/corpora/fixture-corpus.json`): the bundled vulnerable and
+  clean fixtures measured end to end, labelled with what the fixtures prove,
+  and per-repo recorded scanner output so the measurement runs offline.
 - `sr verify --revoked <file>`: a §5.11 revocation list (one SHA-256 per
   line, `#` comments allowed). A revoked rule-pack digest exits 8
   (`REVOKED_DIGEST`) instead of the generic verification-failure code.

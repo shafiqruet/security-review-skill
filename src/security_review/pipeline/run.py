@@ -404,6 +404,9 @@ def finish(
         extra_limitations=extra_limitations,
     )
     validate_document(report, schema_dir(), "report.schema.json")
+    # The gate is computed once, before any artefact is written, so the SARIF
+    # invocation records the same exit code the process returns (§9.4, §12.4).
+    gate_code = _gate(report, config, diff_only=diff_only)
 
     outputs: list[Path] = []
     coverage_path = output_dir / "coverage.json"
@@ -433,7 +436,10 @@ def finish(
         outputs.append(comment_path)
     if "sarif" in formats:
         sarif_path = output_dir / "report.sarif"
-        atomic_write(sarif_path, json.dumps(render_sarif(report), indent=2) + "\n")
+        atomic_write(
+            sarif_path,
+            json.dumps(render_sarif(report, exit_code=gate_code), indent=2) + "\n",
+        )
         outputs.append(sarif_path)
     if "html" in formats:
         html_path = output_dir / "report.html"
@@ -449,7 +455,7 @@ def finish(
 
     outcome = ScanOutcome(report=report, manifest=manifest, findings=kept, rejected=rejected)
     outcome.outputs = outputs
-    outcome.exit_code = _gate(report, config, diff_only=diff_only)
+    outcome.exit_code = gate_code
     return outcome
 
 

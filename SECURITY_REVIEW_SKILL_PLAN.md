@@ -1428,8 +1428,12 @@ The CLI is the published entry point; the Claude skill is one caller. Every comm
 | `sr cache clean` | Drop cache entries | `--older-than` | 0 |
 | `sr clean` | Prune artefacts in the output directory | `--output-dir`, `--older-than` | 0 |
 | `sr verify-mappings` | Validate standards mappings against pinned catalogs | `--strict` | 0, 6 unverified or mismatched ID |
-| `sr verify` | Verify artefact digests and the run manifest signature against the lock and the revocation list | `--manifest`, `--offline` | 0, 6 digest mismatch, 8 revoked digest |
+| `sr verify` | Verify artefact digests and the run manifest signature against the lock and the revocation list | `--manifest`, `--offline`, `--revoked <file>` | 0, 6 digest mismatch, 8 revoked digest |
 | `sr selftest` | Run bundled fixtures and rule self-checks | `--rule <id>` | 0, 7 fixture failure |
+| `sr demo` | Replay the bundled recorded review; no scanner binary required | `--output-dir`, `--format` | 0, 1 expected gate failure |
+| `sr evidence <run_dir>` | Re-verify every finding citation against the reviewed repository | `--repo`, `--json` | 0 citations exact, 6 mismatch or missing |
+| `sr coverage <run_dir>` | Per-file coverage ledger with every exclusion reason | `--json` | 0, 2 missing ledger |
+| `sr benchmark` | Measure precision and recall over a labelled corpus and write the §10.4 baseline record (§12.10) | `--corpus <dir\|file>`, `--from <dir>`, `--output` | 0, 5 corpus error or partial run |
 | `sr version` | Print skill, rule pack, and scanner versions with digests | `--json` | 0 |
 
 Global flags: `--yes` (skip confirmations; never applies to sandbox escalation), `--json`, `--log-level`, `--no-telemetry` (default on), `--cache-dir`.

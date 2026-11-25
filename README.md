@@ -101,6 +101,8 @@ sr scan --repo . --fail-on critical,high   # gate a pipeline
 sr verify .security-review                 # re-check artefact digests
 sr verify .security-review --revoked revoked.txt   # honour a §5.11 revocation list
 sr evidence .security-review               # re-prove every cited line
+sr benchmark --corpus tests/corpora/fixture-corpus.json \
+             --from tests/corpora/recordings     # measure precision/recall
 ```
 
 Artefacts land in `.security-review/`:
@@ -231,6 +233,7 @@ A rendered example is in [`docs/example-report.md`](docs/example-report.md).
 | `sr rules list\|show` | Rule inventory and metadata |
 | `sr verify-mappings` | Resolve standards identifiers against pinned catalogues |
 | `sr selftest` | Run bundled fixtures (Semgrep when installed) |
+| `sr benchmark` | Precision/recall over a labelled corpus; writes the §10.4 baseline record (§12.10) with corpus commit + digests |
 | `sr suppress add\|list` | Accepted risk with a reason, owner, and expiry |
 | `sr baseline init\|compare` | Fingerprint baseline; new / existing / fixed |
 | `sr clean` | Prune artefacts in the output directory |

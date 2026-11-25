@@ -225,6 +225,20 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(result.applied, [])
         self.assertEqual(result.errors[0]["code"], "scanner_failed")
 
+    def test_sarif_invocation_records_the_gate_exit_code(self) -> None:
+        # §9.4/§12.4: invocations[0].exitCode is the pipeline's own exit
+        # code, so a CI consumer reading the SARIF sees the gate outcome too.
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
+            config = load_config(None, REPO, ["python"])
+            config.set("output.dir", str(Path(directory) / "out"))
+            outcome = run_scan(config, recorded_dir=RECORDED)
+            sarif_path = Path(directory) / "out" / "report.sarif"
+            sarif_doc = json.loads(sarif_path.read_text(encoding="utf-8"))
+            invocation = sarif_doc["runs"][0]["invocations"][0]
+            self.assertIn("exitCode", invocation)
+            self.assertEqual(invocation["exitCode"], int(outcome.exit_code))
+            self.assertEqual(invocation["exitCode"], 1)
+
     def test_raw_cache_supports_re_triage(self) -> None:
         with tempfile.TemporaryDirectory(dir=ROOT, prefix=".sr-test-") as directory:
             out = Path(directory)

@@ -1,0 +1,22 @@
+{
+  "results": [
+    {
+      "source": {"path": "requirements.txt", "type": "lockfile"},
+      "packages": [
+        {
+          "package": {"name": "jinja2", "version": "2.11.2", "ecosystem": "PyPI"},
+          "vulnerabilities": [
+            {
+              "id": "GHSA-462w-v97r-4m45",
+              "summary": "ReDoS in jinja2",
+              "database_specific": {"severity": "HIGH"},
+              "affected": [
+                {"ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.11.3"}]}]}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "check_id": "python.lang.security.audit.sql-injection",
+      "path": "app.py",
+      "start": {"line": 13, "col": 5},
+      "end": {"line": 13, "col": 62},
+      "extra": {
+        "message": "Request data reaches a SQL query without parameterisation. Use a parameterised query.",
+        "severity": "ERROR",
+        "lines": "    cursor.execute(\"SELECT * FROM orders ORDER BY \" + column)",
+        "metadata": {
+          "id": "SR-0001",
+          "category": "MAP-001",
+          "cwe": ["CWE-89"],
+          "owasp": ["A03:2021", "A05:2025"]
+        }
+      }
+    },
+    {
+      "check_id": "python.lang.security.audit.command-injection",
+      "path": "app.py",
+      "start": {"line": 20, "col": 5},
+      "end": {"line": 20, "col": 42},
+      "extra": {
+        "message": "Request data reaches a shell command. Use an argument array without a shell, and validate every argument.",
+        "severity": "ERROR",
+        "lines": "    os.system(\"ping -c 1 \" + host)",
+        "metadata": {
+          "id": "SR-0002",
+          "category": "MAP-002",
+          "cwe": ["CWE-78"],
+          "owasp": ["A03:2021", "A05:2025"]
+        }
+      }
+    }
+  ],
+  "errors": []
+}

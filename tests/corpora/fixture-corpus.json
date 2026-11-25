@@ -1,0 +1,47 @@
+{
+  "schema_version": "1",
+  "name": "shipped-rule-fixture-corpus",
+  "role": "The fixture corpus of §12.10's third source: the bundled rule fixtures measured end to end, not a public corpus. Fixture-corpus numbers are not CVEfixes numbers; a record from here never substitutes for a §12.10 benchmark run.",
+  "languages": ["python"],
+  "licence": "Apache-2.0",
+  "labels": [
+    {
+      "repo": "tests/fixtures/repos/vulnerable-service",
+      "category": "MAP-002",
+      "file": "app.py",
+      "line": 20,
+      "severity": "critical",
+      "note": "os.system built from a request parameter (command injection)"
+    },
+    {
+      "repo": "tests/fixtures/repos/vulnerable-service",
+      "category": "MAP-008",
+      "file": "config.py",
+      "line": 1,
+      "severity": "critical",
+      "note": "committed credential (hardcoded secret)"
+    },
+    {
+      "repo": "tests/fixtures/repos/vulnerable-service",
+      "category": "MAP-001",
+      "file": "app.py",
+      "line": 13,
+      "severity": "high",
+      "note": "f-string SQL executed with request data"
+    },
+    {
+      "repo": "tests/fixtures/repos/vulnerable-service",
+      "category": "MAP-017",
+      "file": "requirements.txt",
+      "line": 1,
+      "severity": "high",
+      "note": "vulnerable pinned dependency (jinja2 2.11.2, SCA)"
+    }
+  ],
+  "clean_repos": [
+    {
+      "repo": "tests/fixtures/repos/secure-service",
+      "note": "clean repository: any delivered finding is a false positive"
+    }
+  ]
+}

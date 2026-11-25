@@ -27,6 +27,7 @@ from .mappings import load_rows, verify, write_verified
 from .paths import references_dir, rules_dir, schema_dir, skill_dir
 from .rules import load_rules, rule_pack_digest
 from .schema import SchemaStore, validate_document
+from .util import atomic_write
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -162,6 +163,22 @@ def _parser() -> argparse.ArgumentParser:
     cache.add_argument("action", choices=["clean"])
     cache.add_argument("--older-than", default="30d")
     cache.add_argument("--cache-dir", default=os.environ.get("SR_CACHE", ""))
+
+    benchmark = commands.add_parser(
+        "benchmark", help="measure precision/recall over a labelled corpus (§12.10)"
+    )
+    benchmark.add_argument(
+        "--corpus",
+        required=True,
+        help="corpus directory or corpus.json: labels, clean repos, pinned commit",
+    )
+    benchmark.add_argument(
+        "--from",
+        dest="recorded",
+        default="",
+        help="directory of per-repo recorded scanner JSON: <dir>/<repo-stem>/ holds adapter files",
+    )
+    benchmark.add_argument("--output", default="")
 
     clean = commands.add_parser("clean", help="prune artefacts in the output directory")
     clean.add_argument("--repo", default=".")
@@ -579,6 +596,7 @@ def cmd_report(args) -> int:
     if not source.is_file():
         raise SrError("report_missing", f"{source} not found; run `sr scan` first")
     report = json.loads(source.read_text(encoding="utf-8"))
+    gate_code = _report_gate(report)
     output = Path(args.output_dir) if args.output_dir else source.parent
     output.mkdir(parents=True, exist_ok=True)
     formats = args.format or ["markdown", "sarif"]
@@ -586,7 +604,8 @@ def cmd_report(args) -> int:
         (output / "report.md").write_text(render_markdown(report), encoding="utf-8")
     if "sarif" in formats:
         (output / "report.sarif").write_text(
-            json.dumps(render_sarif(report), indent=2) + "\n", encoding="utf-8"
+            json.dumps(render_sarif(report, exit_code=gate_code), indent=2) + "\n",
+            encoding="utf-8"
         )
     if "html" in formats:
         (output / "report.html").write_text(render_html(report), encoding="utf-8")
@@ -596,6 +615,22 @@ def cmd_report(args) -> int:
         )
     _echo(f"rebuilt {', '.join(formats)} in {output}")
     return ExitCode.OK
+
+
+def _report_gate(report: dict) -> int:
+    """Re-derive the gate exit code for a rebuilt report, so the SARIF carries
+    ``invocations[0].exitCode`` even on the report path (§9.4, §12.4)."""
+    from .pipeline.run import _gate
+
+    root = Path(report.get("run", {}).get("repo", {}).get("root") or ".")
+    try:
+        config = load_config(None, root, None)
+    except ConfigError:
+        config = default_config(root)
+    diff_only = any(
+        error.get("code") == "diff_scoped" for error in report.get("errors", [])
+    )
+    return int(_gate(report, config, diff_only=diff_only))
 
 
 def cmd_suppress(args) -> int:
@@ -760,6 +795,42 @@ def cmd_explain(args) -> int:
     return ExitCode.OK
 
 
+def cmd_benchmark(args) -> int:
+    from .benchmark import load_corpus, run_benchmark
+
+    corpus = load_corpus(Path(args.corpus))
+    # Recorded output is per repository: `<from>/<repo-stem>/` must contain
+    # adapter-named JSON files (semgrep.json, grype.json, …). A repo without
+    # its own recordings runs live, so one repository's recorded findings can
+    # never be measured against another repository's labels.
+    recorded_map: dict[str, Path | None] = {}
+    if args.recorded:
+        recorded_dir = Path(args.recorded)
+        for repo_relative in {label.repo for label in corpus.labels} | {
+            repo for repo, _ in corpus.clean_repos
+        }:
+            candidate = recorded_dir / Path(repo_relative).stem
+            recorded_map[repo_relative] = candidate if candidate.is_dir() else None
+    record = run_benchmark(corpus, recorded_map=recorded_map)
+    metrics = record["metrics"]
+    output = Path(args.output) if args.output else Path(".security-review") / "benchmark.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write(output, json.dumps(record, indent=2) + "\n")
+    precision = metrics["precision"]
+    recall = metrics["recall"]
+    _echo(
+        f"benchmark {corpus.name}: precision {precision if precision is not None else 'n/a'} · "
+        f"recall {recall if recall is not None else 'n/a'} · "
+        f"TP {metrics['true_positives']}/{metrics['labels']} · "
+        f"FP {metrics['false_positives']} · commit {corpus.commit[:12]} · record {output}"
+    )
+    if metrics["partial"]:
+        # A partial run never passes: its recall would understate the corpus.
+        _echo("partial: one or more runs were truncated; the record is marked")
+        return int(ExitCode.PIPELINE_ERROR)
+    return ExitCode.OK
+
+
 def cmd_version(args) -> int:
     payload = {
         "skill": __version__,
@@ -793,6 +864,7 @@ COMMANDS = {
     "baseline": cmd_baseline,
     "cache": cmd_cache,
     "clean": cmd_clean,
+    "benchmark": cmd_benchmark,
     "version": cmd_version,
 }
 

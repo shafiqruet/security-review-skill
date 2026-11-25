@@ -61,6 +61,11 @@ jobs:
           test -s "$OUT/report.html"
           sr evidence "$OUT"
           sr doctor
+      - name: Benchmark the shipped fixture corpus
+        run: |
+          sr benchmark --corpus tests/corpora/fixture-corpus.json \
+                       --from tests/corpora/recordings \
+                       --output .security-review-recorded/benchmark.json
 
   package:
     runs-on: ubuntu-latest

@@ -557,7 +557,9 @@ def _markdown_finding(finding: dict) -> list[str]:
 
 
 # -- SARIF ------------------------------------------------------------------
-def render_sarif(report: dict[str, Any]) -> dict[str, Any]:
+def render_sarif(report: dict[str, Any], exit_code: int | None = None) -> dict[str, Any]:
+    """SARIF 2.1.0. The pipeline gate's exit code is recorded in
+    ``invocations[0].exitCode`` when the caller knows it (§9.4, §12.4)."""
     rules: dict[str, dict] = {}
     results: list[dict] = []
     for finding in report["findings"]:
@@ -645,6 +647,11 @@ def render_sarif(report: dict[str, Any]) -> dict[str, Any]:
                         "executionSuccessful": not report["errors"],
                         "startTimeUtc": run["started_at"],
                         "endTimeUtc": run["finished_at"],
+                        **(
+                            {"exitCode": int(exit_code)}
+                            if exit_code is not None
+                            else {}
+                        ),
                         "toolExecutionNotifications": [
                             {
                                 "level": "warning",
