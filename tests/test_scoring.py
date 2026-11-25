@@ -87,7 +87,15 @@ class Cvss31Tests(unittest.TestCase):
         self.assertEqual(block["version"], "4.0")
         self.assertEqual(block["v3_1"]["score"], 9.8)
         self.assertIn(block["metrics"]["score_source"], {"cvss_library", "cvss_v3_1_fallback"})
-        self.assertEqual(block["score"], block["v3_1"]["score"])
+        if block["metrics"]["score_source"] == "cvss_library":
+            # Official FIRST v4.0 result. v4.0 and v3.1 legitimately disagree
+            # across versions (9.3 vs 9.8 here); each score is its own spec's.
+            self.assertEqual(block["score"], 9.3)
+        else:
+            # Fallback contract: the primary score is the exact v3.1 score and
+            # score_source admits the substitution.
+            self.assertEqual(block["score"], block["v3_1"]["score"])
+            self.assertEqual(block["score"], 9.8)
 
 
 class FusionTests(unittest.TestCase):
