@@ -1,19 +1,19 @@
 # SECURITY_REVIEW_SKILL_PLAN.md
 
-> ASSUMPTIONS (no Context values supplied): target languages = Python 3.10+, TypeScript/JavaScript (Node 18+, browser), Go 1.21+, plus Terraform/Dockerfile/Kubernetes/CloudFormation; repo size = 10k–500k LOC including monorepos; deployment = interactive Claude skill + local CLI in v0.1, CI and PR bot later; team = 8 engineers, mid security maturity, one part-time security champion; existing tooling = GitHub Actions + Dependabot; compliance drivers = SOC 2 Type II with PCI DSS 4.0 scope limited to a payments integration; PASS 1 with empty PRIOR_OUTPUT.
+> **Assumptions** (not yet confirmed by the project owner): target languages = Python 3.10+, TypeScript/JavaScript (Node 18+, browser), Go 1.21+, plus Terraform/Dockerfile/Kubernetes/CloudFormation; repo size = 10k–500k LOC including monorepos; deployment = interactive Claude skill + local CLI in v0.1, CI and PR bot later; team = 8 engineers, mid security maturity, one part-time security champion; existing tooling = GitHub Actions + Dependabot; compliance drivers = SOC 2 Type II with PCI DSS 4.0 scope limited to a payments integration; PASS 1 with empty PRIOR_OUTPUT.
 
 ## 0. Front Matter
 
 ```yaml
 title: Security Review Skill Plan
 version: 0.1.0
-revision: 6
+revision: 8
 status: Draft
 author: Application Security Engineering
-last_updated: 2026-11-19
+last_updated: 2026-11-26
 reviewers: []
 related_docs:
-  - references/methodology.md
+  - docs/methodology.md
   - references/severity-rubric.md
   - references/standards/mappings.yaml
   - schemas/config.schema.json
@@ -24,27 +24,19 @@ license: Apache-2.0
 scope_of_this_document: "Complete: sections 0-16"
 ```
 
-Section ownership: §0–§5 (Pass 1) define intent, scope, standards, methodology, and architecture. §6–§9 (Pass 2) define detection rules, analysis layers, risk scoring and triage, and the output contracts. §10–§16 (Pass 3) define workflow and user experience, skill self-defense, testing and validation, the roadmap, the repository layout, the metrics, and the appendices. The document is complete: every forward obligation of §5.12 is now discharged by a named section.
+### Revision history
 
-Word-budget accounting for this revision: the file divides into independently readable chunks — §0–§2 (intent, scope, universal coverage, deliverable requirements), §3–§4 (standards alignment with both OWASP Top 10 editions, methodology, threat model), §5.1–§5.4 (skill anatomy, inputs contract, pipeline, scanner orchestration), §5.5–§5.12 (the publishability addendum and the forward-constraints handoff), §6 (the eleven authored detection rules with fixtures), §7 (eight analysis layers), §8 (scoring, confidence gating, deduplication, triage queues), and §9 (the finding schema, the report schema, and three renderings). The document exceeds the original 5,000–8,000 word per-pass budget by design: later passes added depth where earlier passes left decisions open, and the surplus is concentrated in tables and schemas rather than in prose.
-
-Revision 6 completes the document and closes the three obligations that each later pass had to inherit. §10 defines the workflow and the user experience: the four invocation forms, the eleven visible checkpoints with the cheap-wins-first ordering that makes an early exit still valuable, the configuration questions, the diff-scoped flow, the gate table, the closed error catalogue, and the baseline. The baseline is defined here and only here, so every numeric target in §7, §8, and §15 has one definition of the measurement set it is judged against, and each target names the HYPOTHESIS label that marks it as a design target until a corpus run exists. §11 is the single home of the skill's own defenses, as the forward constraints required: the trust-boundary rule, the injection classes the skill detects in a reviewed repository, the eight hallucination guardrails that a script enforces before the refutation pass spends its budget, the model-capability table, the redaction function with its ingestion and outbound boundaries, the static-only execution policy with an opt-in sandbox for exploit confirmation, the supply-chain protection of the skill itself, the data-handling rules, and the reporting channel. §12 turns those guarantees into tests: the test layers, the rule fixture suite, the adapter contract tests, the schema and export validation, a test for every phase exit criterion, the prompt evaluation suite, the adversarial suite, the refutation isolation test, the golden-report comparison, the pinned benchmark corpora, the sandbox suite, and the release gate. §13 stages the delivery and records what is deliberately out of scope. §14 fixes the repository layout, including the plugin and marketplace structure of §5.8 and the rule that the model-visible skill directory holds only what the model reads. §15 defines twelve metrics with their denominators, their measurement method, and their aggregation, and ties each to the baseline of §10. §16 carries the glossary, the reference list, the shipped `SKILL.md` in its final form, the map from each obligation to the section that discharges it, and the versioning rules. A closing coherence audit across the whole document fixed three drifts the passes had left behind: `sr verify` and `sr clean` were used by §5.11 and §11.9 but missing from the §5.9 command table, the finding schema lacked the fields that the two additional mapping axes of §3.5 require, and the report schema's control-coverage standard enum lacked the agentic-skills standard. Revision 5 completes the analytical core and the output contracts, and fixes the skill packaging against the published Agent Skills specification. Added: §7.8 states where the model adds signal (reachability, authorization logic, business logic, sanitizer adequacy, deduplication, gap hunting) and where it adds noise (work a rule or a database already does), with the structural limits that keep it a proposer rather than a detector; §7.9 defines the fusion layer as a weighted equation over evidence tier, rule precision prior, reachability, sanitizer resolution, and a bounded model assessment, capped by the category cap from §2.5, with two worked numeric examples; §8 fixes CVSS v4.0 as script-computed with a dual v3.1 companion, defines the business-context multipliers and the priority formula, the five-band severity rubric with two examples per band and the rules that bind it, the confidence and gating thresholds, the dedup fingerprint algorithm with the merge and non-merge rules, and the triage ranking that feeds the four remediation queues; §9 fixes the Finding Schema and Report Schema as JSON Schema with `additionalProperties: false` throughout, plus the human Markdown report, a complete SARIF 2.1.0 export with a field-by-field mapping, and the pull-request comment format. Added after the same revision: a Claude Code distribution path. The ecosystem research showed that a skill is installed three ways, by copying one directory, by installing a plugin, or by registering a repository as a marketplace that the agent then installs from, so §5.8 now describes one repository that is simultaneously a pip package, a plugin marketplace, and a container image, gives the marketplace and plugin manifest layout, and puts `claude plugin validate` in CI. Two design decisions follow from the plugin format rather than from the scanners: the repository ships the refutation pass as a separate subagent definition, because a subagent gets its own context and the refutation must not inherit the severity it exists to challenge (§4.6), and the skill directory name, the frontmatter `name`, and the marketplace entry are one string checked by the validator (§5.1, §5.8). Added after the same revision: an OWASP Agentic Skills Top 10 axis in §3.5, because a skill repository is a supply-chain artifact rather than documentation, so a scan of 3,984 published skills reporting 36.82% with security flaws and 13.4% with critical vulnerabilities makes the agent-skill formats (`SKILL.md`, `skill.json`, `manifest.json`, `package.json`) a first-class scan target in §2.3, §2.4, and §2.8. Corrected: §5.1 now conforms to the Agent Skills specification — the frontmatter uses the documented field set (`name`, `description`, `license`, `compatibility`, `metadata` as string-to-string, `allowed-tools` as a space-separated string), the `name` matches the skill directory name, the `description` stays within the 1,024-character limit, and the body budget follows the recommended 500-line ceiling; §6.2 points the semver rule at §6.6.
-
-Revision 2.3 adds what a comparison with two published skills exposed: §4.6 defines a refutation pass that tries to disprove every candidate before it ships, an evidence-tier ladder (`code_evidenced`, `tool_corroborated`, `exploit_confirmed`) that determines what a finding is allowed to claim, the invariant that the skill never modifies the reviewed repository, and the clean-bill rule that forbids a zero-finding report from implying safety; §5.1 adds a reference catalogue with load-trigger keywords; §5.4 adds language-native linters as an optional Layer 0 and singles out `govulncheck` for Go reachability; §5.8 defines three operating modes, including a single-file Mode 0 that runs with no scanner binaries at all; §4.2 adds the cheap-wins-first ordering that bounds time-to-first-finding.
-
-Revision 4 deepens the technical design. New §2.8 states the auditable form of the coverage claim: which weakness classes have an automatic detector, which rely on a checklist, and which are manual, so absence of a rule never reads as absence of risk. §2.5 now specifies how confidence is derived, from five inputs computed by script with the category cap applied last, so it is reproducible rather than asserted. §2.2 fixes the repository hygiene rules for symlinks, binaries, oversized files, nested repositories, case collisions, archives, encoding, and files that change mid-scan. §4.7 defines diff-scoped review semantics: the four finding states, the inclusion rule that pulls the routing layer into scope, baseline acquisition, and the refusal to claim a clean change without a baseline. §5.4 fixes the rule dialects and records the finding that Semgrep Registry rules are published under the Semgrep Rules License v1.0, so they are not bundled and every shipped rule carries its origin, licence, and digest. §5.11 adds signed attestation with `sr verify` and a rule-pack revocation path. The operational tiers of §5.8 are renamed modes so they cannot be confused with the language tiers of §2.1.
-
-Revision 3 refreshes the plan against the state of the ecosystem in November 2026 and fixes the document date, which was a year stale. Corrected: `last_updated` is 2026-11-19. Added: §3.1 edition pinning and §3.6, because OWASP Top 10:2025 is the current edition, reorders five categories relative to 2021, adds "Mishandling of Exceptional Conditions", and drops the standalone SSRF category, so the mapping table now carries both editions and defers per-row 2025 decisions to a human; §3.5 adds the OWASP LLM Top 10 2025 axis, the optional NIST SSDF 1.1 axis, and dual CVSS emission with v4.0 primary and a v3.1 companion for consumers that still ingest only v3.1; §5.4 expands Layer 0 with Bearer for dataflow in Tier B languages and KICS for infrastructure-as-code breadth; §2.6 requires the language table to name the engine and its analysis limits rather than the tool family; §2.7 ranks improvement recommendations by the secure-by-design precedence of eliminate, isolate, constrain, centralise, then fix instances, so the report recommends removing a weakness class before patching its instances. §1.4 and §5.12 carry the new obligations.
-
-Revision 2.5 answers the universal-coverage requirement. §2.1 becomes a language support tier model (A modeled, B standard, C generic, D excluded, plus infrastructure) instead of a narrow primary-secondary list; §2.6 defines automatic language detection, the per-tier guarantees, the language-agnostic checklist used for Tier B and C, the per-language coverage table, and the six-step graduation path that moves a language from C to A; §2.7 states the seven required elements of every review deliverable (severity, applicable solution, verified citation, four-queue remediation plan, category-level improvement recommendations, coverage disclosure, bounded verdict) plus the output formats and the zero-finding case; §1.2 and §1.4 carry the new commitments; §5.2 opens the language list to any identifier with tier overrides; §5.9 adds `sr languages`; §5.11 records detected languages with their tier.
-
-Revision 2.4 removes the last internal contradictions and pins the handoff. `sr init` no longer contradicts the "never modify the reviewed repository" invariant: it writes outside the repository by default, requires an explicit flag to write inside, and never edits `.gitignore` (§5.8). Redaction now happens at ingestion, so the Gitleaks `Match` field and the TruffleHog `Raw` field never reach an artifact, and the outbound prompt payload is minimized and redacted before it leaves the machine (§4.1, §5.4, §5.11). A partial or budget-truncated run can no longer pass a CI gate (§5.11). §3.3 gains the control coverage matrix that makes "evidence of review" concrete. §4.6 gains severity discipline with a distribution sanity check. §5.12 enumerates the 28 obligations that §6–§16 inherit, so the later passes cannot drift from the decisions recorded here.
-
-Revision 2.2 fixes the methodology, not the mechanics: §5.11 replaces the false claim that a model-driven run is byte-reproducible with three precise guarantees (byte-identical detection, structurally reproducible triage, deterministic scores); §4.5 defines the gap-hunting procedure that was previously only named; §2.3, §2.4, and §3.2 add agent-instruction injection, a real attack surface in repositories that ship skills and prompts; §5.2 adds the `rules`, `telemetry`, retry, timeout, cost-ceiling, and cache fields that the CLI in §5.9 already assumes; §5.4 states the Semgrep Community Edition intra-file taint limit; §5.5, §5.7, §5.8, and §5.11 add service attribution, cache eviction, the Python runtime and wheel matrix, and framework-model versioning.
-
-Revision 2.1 adds two consistency fixes found by testing the scope matrix against a real repository: §5.11 gains degraded modes for repositories with no package manifest or an empty SBOM, and §4.2 records `manifest_present` per chunk; §1.4 constrains §12 to benchmarks whose language scope matches §2.1 (OWASP Benchmark is Java-only and Juliet is C/C++, both outside the v0.1 language set, so CVEfixes and SecBench.js are the primary corpora and the C and Java suites gate v1.0).
-
-Revision 2 changes: §1.6 adds the differentiator against ad-hoc model review; §5.5–§5.11 add the publishability addendum (normalization envelope, installation, CLI, cost envelope, run manifest, degraded modes); §5.4 corrects scanner CLI contracts and pins the adapter field map; §3.2 and §2.4 add CORS, file-upload, JWT, NoSQL, and prototype-pollution coverage. §5.5–§5.12 are the separately labeled addendum; §0–§5.4 remain the Pass 1 body.
+| Revision | Summary |
+| --- | --- |
+| 2 | Publishability addendum (§5.5–§5.12): normalization envelope, installation, CLI, cost envelope, run manifest, and degraded modes. Scanner CLI contracts corrected and the adapter field map pinned. CORS, file-upload, JWT, NoSQL, and prototype-pollution coverage added (§2.4, §3.2). Differentiator against ad-hoc model review (§1.6). |
+| 2.3 | Refutation pass (§4.6), evidence-tier ladder, never-modify invariant, clean-bill rule, reference catalogue (§5.1), language-native linters and `govulncheck` (§5.4), three operating modes with a single-file Mode 0 (§5.8), and cheap-wins-first ordering (§4.2). |
+| 2.4 | Internal contradictions removed: `sr init` writes outside the repository by default; redaction happens at ingestion; partial or budget-truncated runs cannot pass a CI gate (§5.11); control coverage matrix (§3.3). |
+| 2.5 | Language support tiers A to D with automatic detection and a per-language coverage table (§2.1, §2.6); seven required elements of every deliverable (§2.7). |
+| 3 | OWASP Top 10:2025 edition pinning and mappings (§3.1, §3.6), OWASP LLM Top 10 2025, NIST SSDF axis, dual CVSS v4.0 and v3.1 emission (§3.5), Bearer and KICS in Layer 0 (§5.4), engine naming (§2.6), and secure-by-design ordering of recommendations (§2.7). |
+| 4 | Auditable form of the coverage claim (§2.8) and confidence derived from five computed inputs (§2.5). |
+| 6 | Completes §10 to §16: workflow and user experience, skill self-defence, testing and validation, roadmap, repository layout, metrics, and appendices. |
+| 7 | Removes authoring-process narration (pass ownership, word budgets, obligation numbering) from the specification. Adds §13.5, the v0.1.0 implementation status. Reconciles §5.4, §6.3, §10.4, §10.7, and §13.1 with the repository. |
+| 8 | Repositioning around the provability wedge: §1.2 headlines the evidence bundle, §1.6 becomes the competitive position across three arenas, §2.7 binds the deliverables to the bundle, §5.11 defines the evidence bundle, and §12.10 defines the comparison protocol that §1.6 cites. |
 
 ## 1. Executive Summary
 
@@ -61,6 +53,7 @@ Revision 2 changes: §1.6 adds the differentiator against ad-hoc model review; �
 - **Cover any codebase, with depth disclosed.** Every repository is reviewable: languages are graded A through D (§2.1), detection is automatic (§2.6), and the report states which tier covered which code. A language graduates from the generic tier only when it has rules, models, fixtures, and a measured precision bar.
 - **Deliver a decision, not a dump.** Every finding carries a severity, a verified citation, and an applicable patch; the report adds a four-queue remediation plan and up to ten category-level improvement recommendations (§2.7).
 - **Emit artifacts a risk process consumes.** One finding schema, one report schema, SARIF 2.1.0, and a Markdown report with fix snippets. Every finding carries file:line evidence quoted from a file read in the same run (§11).
+- **Produce proof of review, not just output.** Every run leaves an evidence bundle (§5.11) of the run manifest and the artefact digests it records. `sr verify` re-checks the bundle offline, so a reviewer, an auditor, or a buyer validates the review without trusting the operator or the tool author.
 
 ### 1.3 Target Users
 
@@ -70,7 +63,7 @@ Revision 2 changes: §1.6 adds the differentiator against ad-hoc model review; �
 
 ### 1.4 Success Criteria (Hypotheses)
 
-Every numeric target below is a hypothesis. The label is used verbatim across the plan; baseline definitions and benchmark harnesses live in §12.
+Every numeric target below is a hypothesis. The label is used verbatim across the plan; the baseline record is defined in §10.4 and the benchmark harness in §12.10.
 
 | ID | Criterion | Target | Measurement |
 | --- | --- | --- | --- |
@@ -96,9 +89,11 @@ Benchmark constraint for §12: a benchmark corpus measures only the language cla
 - No secret vault, rotation, or revocation: the skill detects and redacts, it does not remediate credentials.
 - No threat-model authoring: the skill consumes an optional threat model (§5.2).
 
-### 1.6 Why This Outperforms an Ad-Hoc Model Review
+### 1.6 Competitive Position
 
-The competitor is not another scanner; it is "paste the repo into a chat window and ask for a security review". The skill wins on mechanisms that ad-hoc review lacks. This table states mechanisms, not measured outcomes; the quantified comparison protocol lives in §12.
+Three competitor classes exist: ad-hoc model review — "paste the repo into a chat window and ask for a security review" — AI-assisted review skills and agents, and traditional scanner platforms sold as SaaS. The skill contests the first two with the mechanisms below, and the third with the table that follows; both reduce to one wedge: provability. The tables state mechanisms, not measured outcomes; the quantified comparison protocol lives in §12.10.
+
+**Against ad-hoc model review and AI review assistants.** The skill wins on mechanisms an unprompted model run lacks:
 
 | Dimension | Ad-hoc model review | This skill |
 | --- | --- | --- |
@@ -112,6 +107,18 @@ The competitor is not another scanner; it is "paste the repo into a chat window 
 | Auditability | Chat scrollback | Run manifest plus JSON, Markdown, and SARIF artifacts (§9) |
 
 Two properties matter most in practice: reproducibility (same input, same report) and evidence binding (no finding survives without a matching citation). Both are enforced by scripts, not by model instructions.
+
+**Against scanner platforms.** Semgrep Cloud, GitHub Advanced Security, Snyk, and similar offerings run the same scanner families; the difference is ownership, severity, and proof:
+
+| Dimension | Scanner platform | This skill |
+| --- | --- | --- |
+| Deployment | SaaS with per-seat pricing; code or metadata leaves the machine | Runs where the code is, air-gapped by default, no accounts (§5.4, §11) |
+| Severity | A rule property, uniform across codebases | Exploitability and business context fused into the score by script (§8) |
+| Cross-engine overlap | One engine family per product, or per-product dashboards | Scanner families normalised into one envelope and fingerprint-deduplicated (§5.5, §8) |
+| Fixes | Autofix for a subset of rule classes | Validated unified diffs plus up to ten category-level recommendations (§2.7, §4.6) |
+| Evidence of review | Dashboard access tied to the vendor's tenancy | An evidence bundle of digested artefacts that `sr verify` re-checks offline (§5.11) |
+
+The wedge is provability. A platform shows a dashboard; an ad-hoc review shows a chat log; this skill hands over an artefact set whose every claim a third party re-checks with a script. That is the artifact a risk register, an auditor, and a buyer's due diligence request, and §12.10 measures the field on the axes of §1.4 rather than on marketing claims.
 
 ## 2. Scope & Coverage Matrix
 
@@ -290,6 +297,8 @@ The review is a decision document, not a dump. Whatever the language mix and wha
 **Formats.** The canonical human output is Markdown (§9.3): a five-line executive summary in business language, a risk heatmap, a findings table, per-finding blocks, the remediation plan, the improvement recommendations, and a methodology appendix. Machine output is JSON (§9.2) and SARIF 2.1.0 (§9.4). A pull-request comment is a trimmed variant (§9.5). An optional single-file HTML rendering of the Markdown report is produced when `output.formats` includes `html`, with no external assets, so it can be attached to an audit record.
 
 **When the review finds nothing.** The same seven elements still apply, with the counts at zero: the coverage disclosure lists everything analysed and everything skipped, the remediation plan is empty but present, and the verdict states that no finding met the reporting threshold, that this is evidence of coverage rather than proof of safety, and which tiers covered which languages.
+
+All seven elements travel inside the evidence bundle of §5.11, so the deliverable can be verified with `sr verify` (§5.9) as well as read.
 
 ### 2.8 Detection Assignment per Weakness Class
 
@@ -1001,6 +1010,8 @@ Non-negotiable edges: the LLM never receives a finding without a slice from `sli
 
 Version authority is `tools/versions.lock.json`, written by `scripts/lock_versions.py` at install and enforced by a CI drift check. The lock records `name`, resolved `version`, `sha256` of the release artifact, `source_url`, and `min_series`. No scanner updates mid-run; the run manifest records the resolved lock digest. v0.1 floors: semgrep 1.90, codeql 2.19, gitleaks 8.24, trufflehog 3.80, syft 1.14, grype 0.85, trivy 0.57, checkov 3.2, osv-scanner 2.0.
 
+> **Status (v0.1.0):** `scripts/bootstrap.py` writes the lock. `scripts/lock_versions.py`, `scripts/sync_caches.sh`, and the CI drift check are not yet in the repository, and only five of the nine scanners have adapters. See §13.5.
+
 ```yaml
 $schema: "https://json-schema.org/draft/2020-12/schema"
 $id: "https://security-review.local/schemas/versions-lock.schema.json"
@@ -1170,7 +1181,7 @@ Every Layer 0 tool is pinned and version-locked like the primary set, and the re
 
 ### 5.5 The Raw Finding Envelope
 
-> Pass 1 addendum (Rev 2, added after the publishability review): §5.5–§5.12 make the skill installable and operable by a user who has never seen this repository. §0–§5.4 are the Pass 1 body; this addendum extends it.
+> §5.5–§5.12 make the skill installable and operable by a user who has never seen this repository. §0–§5.4 define the core architecture; these subsections extend it.
 
 Normalization targets one envelope, defined here, which §9.1 extends. Every field keeps its name in the final finding schema, so the transform is a field-preserving projection plus enrichment. Adapters exist because no single interchange format carries every scanner's rule identity, secret metadata, and package identity without loss; SARIF is used only where a tool's native JSON is poorer than its SARIF (CodeQL).
 
@@ -1354,7 +1365,7 @@ plugins/security-review/
   agents/refuter.md                      # the isolated refutation subagent of §4.6
 ```
 
-The Gradle-free rule paths of §5.4 and §6.6 apply unchanged inside the skill directory, and every reference in `SKILL.md` is relative to the skill root, as the specification requires.
+The rule paths of §5.4 and §6.6 apply unchanged inside the skill directory, and every reference in `SKILL.md` is relative to the skill root, as the specification requires.
 
 **What the plugin does not carry.** The plugin carries instructions, the reference catalog, the rule pack, and the scripts; the CLI remains an optional separate install, and a plugin-only user runs Mode 0. Mode 1 and Mode 2 require the CLI, and the skill body prints the missing-binary diagnosis that `sr doctor` produces (§5.8). Submitting the plugin to a public directory is a distribution option outside the scope of this plan, and the submission checklist is left to the release process.
 
@@ -1467,6 +1478,8 @@ The manifest is the reproducibility contract. It is the input to the report `run
 3. *Scores are deterministic.* A score derives only from validated metrics and script-computed arithmetic. Equal vector plus equal business inputs always yields an equal score.
 
 When a provider changes model behavior under an unchanged id, the structured diff fails, the manifest records `triage_model_drift: true`, and neither the rule pack nor the prompt template is blamed until the diff is inspected.
+
+**The evidence bundle.** One run leaves `findings.json`, the report in its three renderings (`report.json`, `report.md`, `report.sarif`, §9.1–§9.4), and `manifest.json`, which records the commit, the config hash, the rule-pack digest, the scanner-lock digest, the prompt-template versions, and the SHA-256 of every artefact. `sr verify` re-checks every artefact digest against the manifest, cross-checks the report against the manifest digest, and fails if the rule pack appears on the revocation list. A third party confirms — without the tool author, the operator, or network access — exactly what was reviewed, by which code, at which versions, and that no artefact was edited after the run. This bundle is the deliverable of record for the audit evidence of §3.3.
 
 ```yaml
 $schema: "https://json-schema.org/draft/2020-12/schema"
@@ -1607,11 +1620,11 @@ properties:
 
 **Prompt templates.** Triage templates live in `templates/` as text files with a `version` header (`triage`, `critique`, `gap-hunt`, `fix`, `explain`). The manifest records each template's version and the SHA-256 of its body, so a finding traces to the exact instructions that produced it. A template change is a semantic change: CI requires the prompt eval suite (§12) to pass before it merges, the template version increments, and the bump invalidates the triage cache for every chunk.
 
-### 5.12 Forward Constraints for Passes 2 and 3
+### 5.12 Cross-Section Invariants
 
-This subsection is the handoff contract. Every obligation created in §0–§5.11 is listed here with the section that binds it, so the sections written later cannot silently drift away from the decisions already made. A later pass that wants to break one of these states the change and its reason in the revision log of that pass.
+This subsection lists the invariants that every section must preserve. Each row names the section that binds it. A change that breaks one states the change and its reason in the revision history (§0).
 
-| # | Obligation | Bound from | Consequence if broken |
+| # | Invariant | Bound from | Consequence if broken |
 | --- | --- | --- | --- |
 | 1 | LLM-only categories keep the 0.55 confidence cap and stay below Critical unless the evidence tier is `tool_corroborated` or `exploit_confirmed` | §2.5, §4.6 | Constraint 2 of the brief is violated; Critical findings appear without a detector |
 | 2 | Every detection category in §6 also appears as a §2.4 row with tool, limitation, and confidence cap, and as a §3.2 mapping row with verified flags | §2.4, §3.2 | Coverage claims become unverifiable |
@@ -2803,6 +2816,7 @@ Expected match lines: `SR-0011` matches the `ingress` block of the vulnerable fi
 | SR-0009 | Path traversal | MAP-010 | automatic | semgrep-taint |
 | SR-0010 | Weak cryptography | MAP-011, MAP-012 | automatic | semgrep-search |
 | SR-0011 | Public ingress | MAP-019 | automatic | checkov-policy, trivy-policy |
+| SR-0012 | Vulnerable dependency | MAP-017 | automatic | grype-advisory |
 
 ### 6.4 Test fixture format
 
@@ -2856,7 +2870,7 @@ Three extension paths exist, in increasing order of effort and decreasing order 
 
 **Rule removal.** A rule that is retired rather than deprecated keeps its identifier reserved permanently, and its fixtures stay in the suite as a regression on the successor, so a later change cannot reopen the hole it used to cover.
 
-This section discharges the forward constraints that required §6 to fix the rule metadata contract, the fixture format, the contribution requirements, and the versioning and deprecation policy.
+This section defines the rule metadata contract, the fixture format, the contribution requirements, and the versioning and deprecation policy.
 
 ## 7. Analysis Layers
 
@@ -3086,7 +3100,7 @@ rank_score = severity_weight × C × asset_multiplier × data_multiplier × expo
 
 Every queue entry lists the findings it discharges and an effort estimate of small, medium, or large, so the report converts into sprint scope without further interpretation.
 
-This section discharges the forward constraints that required §7 to implement the fusion equation and §8 to define scoring, triage, deduplication, and the confidence gate.
+This section defines the fusion equation of §7 and the scoring, triage, deduplication, and confidence gate of §8.
 ## 9. Output Contracts
 
 Four artefacts leave the pipeline: the finding record, the run report, the human Markdown report, and the SARIF export. The first two are schemas; the last two are renderings of them. A reader who consumes only the JSON has the same information as a reader who consumes only the Markdown.
@@ -4214,7 +4228,7 @@ The comment is the trimmed variant of §9.3, sized for a pull request.
 
 **Overflow handling.** The three inline findings are the highest-priority unfixed findings that are not already flagged inline by the code-scanning service. When a finding already has an inline comment on the diff, the comment links to it instead of repeating it, so a reviewer never sees the same finding twice. The overflow line always states the number of remaining findings and links to the full report; it never truncates the count to "and more". When there are no findings, the comment states that zero findings met the reporting threshold, shows the coverage summary, and says that the absence of findings reflects the scope of the review rather than a proof of safety.
 
-This section discharges the forward constraints that required §9 to fix the finding and report contracts and the three renderings, with the coverage inventory, the clean-bill rule, and the control coverage matrix included.
+This section defines the finding and report contracts, the three renderings, the coverage inventory, the clean-bill rule, and the control coverage matrix.
 ## 10. Workflow and User Experience
 
 ### 10.1 Invocation
@@ -4279,6 +4293,8 @@ The baseline is the measurement set that every numeric target in §7, §8, and �
 
 **The first baseline.** The first baseline covers Python and TypeScript, the two Tier A languages with public corpora, and it is produced before the v0.1.0 release. Its result sets the shipped threshold defaults, including the report and gate thresholds of §8.4, the precision floor of §15, and the severity-weight table of §8.6.
 
+> **Status (v0.1.0):** no baseline record is committed, so the thresholds named here are not yet set. See §13.5.
+
 ### 10.5 The diff-scoped flow
 
 A pull-request review runs the same pipeline over a narrower surface and a different question.
@@ -4304,6 +4320,8 @@ The pull-request comment carries the same content as the §9.5 format: five inli
 The gate never fails on a model opinion, never passes on a partial run, and never fails on a Critical that only the model asserts.
 
 ### 10.7 Failure presentation
+
+> **Status (v0.1.0):** the CLI emits snake_case error codes (for example `config_missing`, `scanner_output_shape`) with the integer exit codes 0 to 9. The `SR-E001` to `SR-E009` identifiers below are not yet emitted. See §13.5.
 
 Every degraded condition reaches the user in three places: the terminal output, the report header, and the errors array of the report schema. The catalogue is closed:
 
@@ -4479,7 +4497,7 @@ The skill is a security tool, so its own supply chain is a first-class concern.
 | Artefact | Protection |
 | --- | --- |
 | Scanner binaries | Version lock with a SHA-256 digest, download to a temporary path, verify, then install (§5.8) |
-| Scanner archives with an upstream signature | Signature verification where the upstream publishes one, with the digest-only path documented as the fallback (forward obligation 38) |
+| Scanner archives with an upstream signature | Signature verification where the upstream publishes one, with the digest-only path documented as the fallback |
 | The rule pack | Signed with Ed25519, digested, revocable, and verified by `sr verify` (§5.11) |
 | The plugin and marketplace manifests | `claude plugin validate` in CI (§5.8) |
 | The skill's own Python dependencies | Pinned with hashes, installed into an isolated environment, never into the reviewed project |
@@ -4635,6 +4653,8 @@ Every corpus is pinned by commit SHA, and a corpus is used only for the language
 
 The benchmark run produces the baseline of §10.4: precision and recall per severity band, per language, with the corpus commit, the rule-pack digest, the scanner lock digest, and the prompt-template versions attached. A benchmark result that cannot name its corpus commit is discarded.
 
+**The quantified comparison protocol.** The claims of §1.6 are measured on the pinned corpora with three arms run against the same commits: the raw scanners with no triage, scored as delivered; an ad-hoc model review of the same repository with a fixed generic prompt, one session per repository; and the skill. A reviewer who does not know which arm produced a report scores it on the axes of §1.4 — precision, duplicate rate, time to first finding, and fix applicability — and the results join the baseline of §10.4 with the arm identifier attached. The protocol reruns when a corpus or the model snapshot changes.
+
 ### 12.11 Sandbox confirmation tests
 
 The sandbox path is opt-in and runs nightly rather than in the default CI, because it executes code. Its fixtures are the vulnerable examples of the §6 rule pack, each with a proof of concept that the sandbox runs against a local instance. The suite asserts three things: the sandbox starts with no network and a non-root user, the proof of concept confirms the finding, and a proof of concept aimed at an out-of-scope host is refused by the sandbox configuration rather than by luck.
@@ -4660,7 +4680,7 @@ Nothing in this list is waived silently. A skipped check appears in the release 
 
 | Stage | Contents | Exit criteria |
 | --- | --- | --- |
-| v0.1.0 — vertical slice | The rule pack of §6 with the eleven initial rules and their fixtures; the CLI with `init`, `scan`, `doctor`, `verify`, `languages`; the adapters for Semgrep, Gitleaks, TruffleHog, Grype, and OSV-Scanner; the finding and report schemas; the Markdown report; the plugin and marketplace layout; Mode 0 and Mode 1 | Every unit, fixture, adapter contract, and schema test passes; a real repository produces a report whose severity, fix, and coverage sections are correct by review; the plugin installs and validates |
+| v0.1.0 — vertical slice | The rule pack of §6 with the initial rules SR-0001 to SR-0012 and their fixtures (SR-0011 detection: §13.5); the CLI with `init`, `scan`, `doctor`, `verify`, `languages`; the adapters for Semgrep, Gitleaks, TruffleHog, Grype, and OSV-Scanner; the finding and report schemas; the Markdown report; the plugin and marketplace layout; Mode 0 and Mode 1 | Every unit, fixture, adapter contract, and schema test passes; a real repository produces a report whose severity, fix, and coverage sections are correct by review; the plugin installs and validates |
 | v0.2.0 — full detector set | The remaining adapters (Checkov, Trivy, Syft, KICS, and the language-native linters); CodeQL behind a licence check; the AST and taint layers of §7.2 and §7.3; the framework models for the Tier A languages | Every adapter in §5.4 has a contract test and a fixture; the taint layer reports on the fixture corpus with the precision of the §12.10 baseline recorded |
 | v0.3.0 — CI and pull requests | Mode 2: the diff-scoped flow, the baseline acquisition, the finding states, SARIF upload, and the pull-request comment | A pull request run classifies findings into the four states against a real repository history |
 | v0.4.0 — remediation and remediation-plan quality | The fix generator with validated patches, the improvement recommendations of §2.7, the four queues, and the effort estimates | The patch tests pass and a reviewer accepts the majority of generated fixes |
@@ -4694,6 +4714,32 @@ The following are recorded so that their absence reads as a decision rather than
 ### 13.4 Community and contribution
 
 The rule pack is the part that grows, so contribution is designed around it. A contributor opens a pull request with a rule directory, a vulnerable fixture, a safe fixture, the expected match count, a statement of what the rule does not detect (§2.8), and provenance for the pattern's origin (§5.4). The review checklist for such a pull request is the fixture test, the category cap update in §2.4, the detection-assignment update in §2.8 when the coverage state changes (obligation 41), and the mappings row in §3.2 when a new identifier is introduced.
+
+### 13.5 Implementation status at v0.1.0
+
+This table compares the repository with the specification. Rows marked *planned* are delivered by the later stage named in §13.1. Rows marked *gap* are commitments of this stage that the repository does not yet meet.
+
+| Area | Plan | Status at v0.1.0 |
+| --- | --- | --- |
+| CLI command surface | §5.9 | Implemented: all twenty commands are present. |
+| Adapters for Semgrep, Gitleaks, TruffleHog, Grype, and OSV-Scanner | §5.4 | Implemented. |
+| Adapters for Checkov, Trivy, Syft, KICS, CodeQL, and language-native linters | §5.4, §13.1 | Planned for v0.2.0. |
+| Scanner version lock | §5.4 | Gap: `scripts/bootstrap.py` writes `tools/versions.lock.json` and names `scripts/lock_versions.py` as its generator, but that script, `scripts/sync_caches.sh`, and the CI drift check are absent. |
+| Error catalogue | §10.7 | Gap: the CLI emits snake_case codes and integer exit codes 0 to 9. The `SR-E001` to `SR-E009` identifiers are not emitted. |
+| Rules SR-0001 to SR-0010 | §6.3 | Implemented, with fixtures. |
+| Rule SR-0011, public ingress | §6.3 | Gap: its dialects are `checkov-policy` and `trivy-policy`, and no v0.1.0 adapter produces `CKV_AWS_24` or `AVD-AWS-0107`. The fixture check in `sr selftest` validates the fixture files and declared counts, not detection, so the rule cannot fire in a v0.1.0 run. |
+| Rule SR-0012, vulnerable dependency | §6.3 | Gap: implemented and tested (`tests/fixtures/SR-0012`) but not specified in §6.3, and `tools/extract_plan_rules.py` does not generate it. |
+| Plugin and marketplace layout | §5.1, §14 | Implemented: `.claude-plugin/` at the repository root and under `plugins/security-review/`. |
+| Baseline files | §10.4 | Implemented as files. Acquiring a baseline from a git ref is v0.3.0. |
+| Mode 2: diff-scoped flow, SARIF upload, pull-request comment | §9.5, §10.5 | Planned for v0.3.0. |
+| Sandbox exploit confirmation | §11.7 | Planned for v1.0.0. |
+| First benchmark baseline | §10.4, §12.10 | Gap: §10.4 requires it before v0.1.0. No baseline record is committed. The only corpus in `tests/corpora` is the shipped fixture corpus, so the HYPOTHESIS targets of §7, §8, and §15 are unvalidated. |
+
+Open decisions, each to be resolved before the next release tag:
+
+- **SR-0011.** Either ship its Checkov and Trivy detectors in v0.1.0, or move the rule to v0.2.0. The count of initial rules in §13.1 follows from this choice.
+- **First baseline.** Either run the §10.4 baseline before the next tag, or amend §10.4 to place it before v0.2.0.
+- **Error codes.** Either emit the `SR-E` identifiers from §10.7, or amend §10.7 to the snake_case codes the CLI already uses.
 
 ## 14. Repository Layout
 
@@ -4953,7 +4999,7 @@ Read `references/` for the categories, the patterns, the rubric, the standards
 mappings, and the agent-instruction safety rules.
 ```
 
-### Appendix D — Where each obligation is discharged
+### Appendix D — Section map
 
 | Area | Sections |
 | --- | --- |
